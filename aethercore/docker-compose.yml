@@ -1,0 +1,26 @@
+services:
+  sandbox:
+    build: ./sandbox
+    container_name: aethercore-sandbox
+    working_dir: /workspace
+    volumes:
+      - ./workspace:/workspace
+    networks: [sandbox_net]
+    ports: ["127.0.0.1:8765:8765"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 1g
+    cpus: 2.0
+    restart: unless-stopped
+  searxng:
+    image: searxng/searxng:latest
+    profiles: [search]
+    ports: ["127.0.0.1:8080:8080"]
+    restart: unless-stopped
+networks:
+  sandbox_net:
+    internal: true

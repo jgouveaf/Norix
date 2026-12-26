@@ -1,0 +1,58 @@
+# Mini-LLM da NEXUS — pesos próprios do zero
+
+Este projeto é um **experimento de linguagem**, separado do chat capaz do Nexus 2.0. Ele treina um Transformer causal pequeno em PyTorch com pesos aleatórios e vocabulário de caracteres aprendido dos textos de treino. Não usa Ollama, APIs de IA, `transformers`, pesos nem tokenizadores pré-treinados. A arquitetura usa atenção causal, posições aprendidas, LayerNorm e MLP. A saída do corpus pequeno **não é uma conversa inteligente**.
+
+O outro caminho mencionado no prompt, LoRA/QLoRA sobre pesos abertos, pode personalizar um modelo útil, mas os pesos resultantes continuam derivados do modelo base. A equipe de agentes e o registro de trajetórias já ficam em `../aethercore`; não foram duplicados aqui.
+
+## Instalar e testar no Windows
+
+No PowerShell:
+
+```powershell
+cd "D:\João Gouvea\Documents\ChatGPT\NEXUS\mini_llm_scratch"
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+O comando instala PyTorch e Pytest uma vez. Depois, treino e geração em CPU usam apenas arquivos locais. Neste computador, também foi usado o Python CUDA já existente em `D:\NEXUS-runtime\image-venv\Scripts\python.exe` para um teste na GTX 1660 Ti. Confira `torch.cuda.is_available()` no ambiente escolhido antes de pedir `--device cuda`.
+
+## Treinar, salvar e gerar
+
+O arquivo de exemplo contém 12 parágrafos escritos para este teste. Cada parágrafo separado por linha vazia é um documento. O programa remove duplicatas exatas normalizadas, divide **documentos** em treino, validação e teste antes de formar as janelas, aprende o vocabulário só no treino e escolhe `best/` pela menor perda de validação. O teste final é medido uma vez após essa escolha. O programa recusa sobrescrever uma saída existente.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.train --corpus data/sample_corpus.txt --output outputs/primeiro --quick --device cpu
+.\.venv\Scripts\python.exe -m src.chat --model-dir outputs/primeiro/best --prompt "A NEXUS " --max-new-tokens 60 --seed 2026
+.\.venv\Scripts\python.exe -m src.chat --model-dir outputs/primeiro/best
+```
+
+`--quick` usa 12 passos, contexto 48, largura 64, uma camada e lote 4 para verificar a instalação. Sem `--quick`, os padrões são contexto 128, largura 128, duas camadas, lote 16 e 400 passos. Use um corpus maior, autoral ou de licença compatível, antes de treinos mais longos. Para manter o modelo experimental dentro do limite da GPU, o script interrompe o treino se o PyTorch reservar 4 GB ou mais. Esse número **não é a VRAM total** do processo/driver, e outros aplicativos também ocupam a placa. CPU usa FP32; CUDA usa autocast FP16 e GradScaler. O primeiro pedido de geração carrega `weights.pt`, `config.json` e `vocab.json`; ele não retreina.
+
+Para treinar com outro `.txt`, separe pelo menos seis documentos distintos por linhas vazias e escolha uma pasta de saída nova:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.train --corpus "C:\caminho\textos.txt" --output outputs/meu-corpus --device cpu --steps 400
+```
+
+## Ajuste supervisionado opcional
+
+`src.sft` continua **os pesos próprios** de um checkpoint deste projeto. Cada linha JSONL tem `user` e `assistant`. Perguntas duplicadas são removidas; exemplos inteiros são divididos em treino, validação e teste. A perda incide apenas na resposta. As respostas devem caber no contexto e usar caracteres conhecidos pelo vocabulário salvo. O formato compacto da CLI é `P: pergunta` seguido de `R: resposta`.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.sft --model-dir outputs/primeiro/best --examples data/sample_sft.jsonl --output outputs/ajuste --quick --device cpu
+.\.venv\Scripts\python.exe -m src.chat --model-dir outputs/ajuste/best
+```
+
+Os oito pares de exemplo apenas verificam o fluxo. Eles são insuficientes para ensinar respostas gerais ou código. O ajuste salva `best/` e `last/` em outra pasta e preserva o checkpoint de origem.
+
+## Verificação feita nesta máquina em 19/12/2026
+
+- `pytest -q`: **5 testes passaram** (shapes, backward, causalidade, vocabulário, divisão por documento e máscara do SFT).
+- CPU: treino rápido de 12 passos, **59.072 parâmetros**, melhor validação **3,3505 nats/caractere**, teste reservado **3,3437**. O tempo do loop gravado no relatório foi **0,57 s**, além da carga do Python/PyTorch.
+- CUDA na GTX 1660 Ti: os mesmos 12 passos, validação **3,3505**, teste **3,3437**, **24 MiB de tensores reservados pelo PyTorch** e **2,2 s** de loop. Isso não mede toda a VRAM do driver nem serve como orçamento de um treino maior.
+- Geometria padrão (contexto 128, largura 128, duas camadas, lote 16) com apenas dois passos em CUDA: **424.960 parâmetros**, pico de **58 MiB reservados pelo PyTorch** e **2,11 s** de loop. Esse ensaio verifica espaço para o modelo e lote padrão, mas não mede estabilidade de treino longo.
+- `src.chat` foi iniciado em **outro processo** e gerou 60 caracteres a partir dos pesos salvos. A saída foi confusa, sem frases confiáveis.
+- SFT rápido de 10 passos: melhor validação **3,3328**. Na **mesma única pergunta reservada**, a perda da base foi **3,4503** e a do ajuste **3,3905 nats/token de resposta**. A amostra é pequena demais para concluir melhora geral; a continuação após SFT continuou confusa. Essa perda incide só na resposta e não é diretamente comparável à perda de pré-treino por caractere.
+
+Não foram testados corpus grandes, treinos longos, qualidade em perguntas complexas, código, ou integração deste checkpoint ao chat do Nexus 2.0. O modelo aberto local continua responsável por essas tarefas no app. Os relatórios completos de cada execução ficam em `outputs/<nome>/report.json`, com `metrics.jsonl` e `split.json`.

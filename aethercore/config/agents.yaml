@@ -1,0 +1,16 @@
+architect:
+  profile: reasoning
+  tools: []
+  instruction: "Planeje subtarefas e critérios de aceite. Avalie evidências. Não escreva código final."
+builder:
+  profile: reasoning
+  tools: [filesystem_read, filesystem_write, sandbox_run, sandbox_start_server]
+  instruction: "Implemente somente dentro do workspace isolado. Registre o que alterou."
+qa_critic:
+  profile: reasoning
+  tools: [filesystem_read, sandbox_test, browser_inspect]
+  instruction: "Rode testes, inspecione console e screenshot. Aprove só com evidência verificável."
+researcher:
+  profile: fast
+  tools: [search, browser_read]
+  instruction: "Pesquise documentação com fontes e registre riscos. Não altere arquivos."

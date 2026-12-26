@@ -1,0 +1,128 @@
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, unlinkSync, writeFileSync } from "node:fs";
+import { PrismaClient } from "@prisma/client";
+
+const engineUrl = process.env.NEXUS_ENGINE_URL || "http://127.0.0.1:8002";
+const engineToken = process.env.NEXUS_ENGINE_TOKEN;
+const openEnabled = process.env.NEXUS_ENABLE_OPEN_MODEL === "1";
+if (!engineToken) throw new Error("Execute com node --env-file=.env scripts/real-smoke.mjs");
+const health = await fetch(new URL("/api/health", engineUrl), { headers: { "X-Nexus-Token": engineToken } });
+if (!health.ok || (await health.json()).model !== "nexus-original-v1") throw new Error("Motor real não está pronto.");
+if (!openEnabled) {
+  const blocked = await fetch(new URL("/api/chat", engineUrl), {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Nexus-Token": engineToken },
+    body: JSON.stringify({ model: "nexus-0.4", messages: [{ role: "user", content: "teste" }] }),
+  });
+  if (blocked.status !== 403) throw new Error("O motor externo deve ser rejeitado no modo de pesos próprios.");
+}
+
+const dbPath = "prisma/nexusai-real-smoke.db";
+const env = { ...process.env, DATABASE_URL: "file:./nexusai-real-smoke.db", NEXTAUTH_URL: "http://127.0.0.1:3002" };
+if (!existsSync(dbPath)) writeFileSync(dbPath, "");
+const migration = spawnSync(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"], { env, encoding: "utf8" });
+if (migration.status !== 0) throw new Error(`Migração isolada falhou: ${migration.stderr}`);
+const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3002"], { env, stdio: "pipe" });
+let output = ""; next.stdout.on("data", data => output += data); next.stderr.on("data", data => output += data);
+const base = "http://127.0.0.1:3002";
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const assert = (condition, message) => { if (!condition) throw new Error(message); };
+let cookie = "";
+async function api(path, options = {}) {
+  const response = await fetch(base + path, { ...options, headers: { Cookie: cookie, ...(options.headers || {}) }, redirect: "manual" });
+  for (const header of response.headers.getSetCookie?.() || []) {
+    const pair = header.split(";")[0];
+    cookie = [...cookie.split("; ").filter(Boolean).filter(old => old.split("=")[0] !== pair.split("=")[0]), pair].join("; ");
+  }
+  return response;
+}
+const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const prisma = new PrismaClient({ datasources: { db: { url: env.DATABASE_URL } } });
+try {
+  let ready = false;
+  for (let i = 0; i < 100; i++) { if (next.exitCode !== null) break; try { if ((await fetch(base + "/login")).ok) { ready = true; break; } } catch {} await wait(200); }
+  assert(ready, `Next.js não iniciou: ${output}`);
+  const email = `real-smoke-${Date.now()}@local.test`;
+  let response = await post("/api/register", { name: "Teste Real", email, password: "senha-forte-123" }); assert(response.status === 201, "Cadastro real falhou");
+  response = await api("/api/auth/csrf"); const csrf = (await response.json()).csrfToken;
+  response = await api("/api/auth/callback/credentials", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ csrfToken: csrf, email, password: "senha-forte-123", json: "true" }).toString() });
+  assert(response.status < 400, "Login real falhou");
+  response = await api("/api/models"); const models = (await response.json()).models;
+  assert(models.includes("nexus-original-v1") && models.includes("nexus-code-static-v1"), "Recursos próprios não apareceram no app");
+  assert(models.includes("nexus-open-qwen3.5-4b") === openEnabled, "Política de pesos de terceiros incorreta");
+  response = await post("/api/chats", { model: "nexus-original-v1" }); const chat = (await response.json()).chat; assert(chat?.id, "Chat real não foi criado");
+  response = await post("/api/chat", { chatId: chat.id, model: "nexus-original-v1", content: "A cidade estava silenciosa.", requestId: crypto.randomUUID() });
+  assert(response.ok, `Motor real recusou a geração: ${response.status}`);
+  const events = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
+  const text = events.filter(event => event.type === "delta").map(event => event.text).join("");
+  assert(text.length > 0 && events.some(event => event.type === "meta" && event.credits === 99) && events.some(event => event.type === "done"), "Streaming real ou cobrança falhou");
+  response = await api(`/api/chats/${chat.id}`); const saved = (await response.json()).chat.messages;
+  assert(saved.length === 2 && saved[1].content === text, "Continuação real não foi salva");
+  response = await post("/api/chats", { model: "nexus-code-static-v1" }); const codeChat = (await response.json()).chat;
+  response = await post("/api/chat", { chatId: codeChat.id, model: "nexus-code-static-v1", content: "def soma(a, b)\n    return a + b", requestId: crypto.randomUUID() });
+  assert(response.ok, "Analisador Python recusou o código");
+  const codeEvents = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
+  const report = codeEvents.filter(event => event.type === "delta").map(event => event.text).join("");
+  assert(report.includes("Erro de sintaxe") && report.includes("Linha 1") && codeEvents.some(event => event.type === "meta" && event.credits === 98), "Diagnóstico Python ou cobrança falhou");
+  assert(models.includes("nexus-0.2") === openEnabled, "Política da 0.2 incorreta");
+  assert(models.includes("nexus-0.3") === openEnabled, "Política da 0.3 incorreta");
+  if (openEnabled) for (const [index, model] of ["nexus-open-qwen3.5-4b", "nexus-0.2", "nexus-0.3"].entries()) {
+    response = await post("/api/chats", { model }); const openChat = (await response.json()).chat;
+    assert(openChat?.id, "Chat do modelo aberto não foi criado");
+    const content = model === "nexus-0.3" ? "Corrija a função.\n```python\ndef soma(a, b)\n    return a + b\n```" : "Em Python, o que faz len([1, 2, 3])? Responda em uma frase.";
+    response = await post("/api/chat", { chatId: openChat.id, model, content, requestId: crypto.randomUUID() });
+    assert(response.ok, `Modelo aberto recusou a geração: ${response.status}`);
+    const openEvents = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
+    const openAnswer = openEvents.filter(event => event.type === "delta").map(event => event.text).join("");
+    assert(openAnswer.length > 0 && openEvents.some(event => event.type === "meta" && event.credits === 97 - index) && openEvents.some(event => event.type === "done"), "Streaming do modelo aberto ou cobrança falhou");
+    response = await api(`/api/chats/${openChat.id}`); const reopened = (await response.json()).chat;
+    assert(reopened.model === model, "Versão da conversa mudou");
+    const openSaved = reopened.messages;
+    if (model === "nexus-0.3") assert(openSaved[0].content === content && openAnswer.includes("Linha 1") && openAnswer.includes("\n\n---\n\n"), "Diagnóstico ou pedido da 0.3 incorreto");
+    assert(openSaved.length === 2 && openSaved[1].content === openAnswer, "Resposta do modelo aberto não foi salva");
+    console.log(`Amostra de ${model}: ${JSON.stringify(openAnswer.slice(0, 300))}`);
+  }
+  assert(models.includes("nexus-0.4") === openEnabled, "Política da 0.4 incorreta");
+  if (openEnabled) {
+    const ask = async (content, model = "nexus-0.4") => {
+      const { chat } = await (await post("/api/chats", { model })).json();
+      const reply = await post("/api/chat", { chatId: chat.id, content, model, requestId: crypto.randomUUID() });
+      const raw = await reply.text();
+      assert(reply.ok, raw);
+      const lines = raw.trim().split("\n").map(line => JSON.parse(line));
+      assert(lines.at(-1).type === "done" && lines.at(-1).generated, raw);
+      const answer = lines.filter(e => e.type === "delta").map(e => e.text).join("");
+      const saved = (await (await api("/api/chats/" + chat.id)).json()).chat;
+      assert(saved.messages[0].content === content && saved.messages[1].content === answer, "Histórico contaminado");
+      console.log(model, answer.slice(0, 110));
+      return answer;
+    };
+    const list = async () => (await api("/api/memories")).json();
+    const remove = id => api("/api/memories?id=" + id, { method: "DELETE" });
+    const question = "Qual o nome do meu projeto? Responda só o nome ou desconhecido.";
+    await ask("Lembre que meu projeto se chama Neblina37.");
+    const first = await list();
+    assert(first.length === 1 && first[0].content.includes("Neblina37"), "Não salvou");
+    assert((await ask(question)).includes("Neblina37"), "Falha de recordação");
+    await ask("Lembre que meu projeto se chama Tulipa83.");
+    assert((await list()).length === 1 && (await ask(question)).includes("Tulipa83"), "Correção falhou");
+    assert(!(await ask(question, "nexus-0.3")).includes("Tulipa83"), "Versão anterior recebeu memória");
+    const owner = cookie;
+    cookie = "";
+    assert((await api("/api/memories")).status === 401, "Sem autenticação");
+    const second = "second-" + email;
+    await post("/api/register", { name: "Outra conta", email: second, password: "senha-forte-123" });
+    const csrfToken = (await (await api("/api/auth/csrf")).json()).csrfToken;
+    await api("/api/auth/callback/credentials", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ csrfToken, email: second, password: "senha-forte-123", json: "true" }).toString() });
+    assert((await list()).length === 0 && (await remove(first[0].id)).status === 404, "Memória acessível por outra conta");
+    assert(!(await ask(question)).includes("Tulipa83"), "Vazou entre usuários");
+    cookie = owner;
+    assert((await remove(first[0].id)).status === 204 && !(await list()).length, "Não apagou");
+    assert(!(await ask(question)).includes("Tulipa83"), "Ainda lembra após exclusão");
+    assert((await (await api("/api/me")).json()).credits === 89, "Cobrança incorreta");
+  }
+  console.log("OK: geração, histórico, créditos e política de versões.");
+  console.log(`Amostra experimental: ${JSON.stringify(text.slice(0, 120))}`);
+} finally {
+  next.kill(); await prisma.$disconnect(); await wait(300);
+  for (const suffix of ["", "-journal", "-wal", "-shm"]) { try { unlinkSync(dbPath + suffix); } catch {} }
+}

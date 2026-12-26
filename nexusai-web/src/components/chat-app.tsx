@@ -1,0 +1,179 @@
+"use client";
+import { isValidElement, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { signOut } from "next-auth/react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { Copy, Check, LogOut, Menu, Plus, Send, Sparkles, Trash2, X } from "lucide-react";
+
+import releases from "../../releases.json";
+
+const releaseFor = (id: string) => releases.find(row => row.id === id);
+const labelFor = (id: string) => {
+  const row = releaseFor(id);
+  if (row) return "Nexus " + row.version;
+  if (id === "nexus-code-static-v1") return "Analisar código Python";
+  return id === "nexus-original-v1" ? "NEXUS Original · experimental" : id;
+};
+
+type User = { id: string; name: string; email: string; credits: number; isAdmin: boolean };
+type Chat = { id: string; title: string; model: string };
+type Message = { id: string; role: string; content: string };
+type StreamEvent = { type: "delta" | "meta" | "done" | "error"; text?: string; credits?: number; message?: string; savedMemory?: string };
+type Memory = { id: string; content: string };
+
+function codeText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(codeText).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return codeText(node.props.children);
+  return "";
+}
+function CodeBlock({ children }: { children: ReactNode }) {
+  const [copied, setCopied] = useState(false);
+  const text = codeText(children).replace(/\n$/, "");
+  return <div className="my-4 overflow-hidden rounded-xl border border-white/10 bg-[#15161c]"><div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-zinc-400"><span>Código</span><button className="flex items-center gap-1 hover:text-white" onClick={() => { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800); }}>{copied ? <Check size={14}/> : <Copy size={14}/>} {copied ? "Copiado" : "Copiar"}</button></div><pre>{children}</pre></div>;
+}
+function MessageView({ message, model }: { message: Message; model: string }) {
+  return <div className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] md:max-w-[80%] ${message.role === "user" ? "rounded-3xl bg-[#262832] px-5 py-3" : "py-2"}`}>
+    {message.role === "assistant" && <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-300"><Sparkles size={14}/> {labelFor(model)}</div>}
+    <div className="prose-nexus text-[15px]"><ReactMarkdown remarkPlugins={[remarkGfm]} components={{ pre: ({ children }) => <CodeBlock>{children}</CodeBlock> }}>{message.content}</ReactMarkdown></div>
+  </div></div>;
+}
+
+export default function ChatApp({ initialUser }: { initialUser: User }) {
+  const [user, setUser] = useState(initialUser);
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [models, setModels] = useState<string[]>([]);
+  const [model, setModel] = useState("");
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const versions = useRef<HTMLDialogElement>(null);
+  const memoryPanel = useRef<HTMLDialogElement>(null);
+  const [memories, setMemories] = useState<Memory[]>([]);
+  const [memoryStatus, setMemoryStatus] = useState("");
+  const [saved, setSaved] = useState("");
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(""), 5000);
+    return () => clearTimeout(timer);
+  }, [saved]);
+  async function showMemories() {
+    memoryPanel.current?.showModal();
+    setMemories([]); setMemoryStatus("Carregando…");
+    try {
+      const response = await fetch("/api/memories", { cache: "no-store" });
+      if (!response.ok) throw new Error();
+      setMemories(await response.json()); setMemoryStatus("");
+    } catch { setMemoryStatus("Não foi possível consultar as memórias."); }
+  }
+  async function forget(id: string) {
+    try {
+      const response = await fetch("/api/memories?id=" + encodeURIComponent(id), { method: "DELETE" });
+      if (!response.ok && response.status !== 404) throw new Error();
+      setSaved(""); setMemoryStatus("");
+      setMemories(rows => rows.filter(row => row.id !== id));
+    } catch { setMemoryStatus("Falha ao esquecer. Tente novamente."); }
+  }
+  const release = releaseFor(model);
+  function choose(id: string) {
+    if (busyRef.current || !models.includes(id)) return;
+    setModel(id); setActiveId(null); setMessages([]); setError(""); setSidebarOpen(false);
+    versions.current?.close();
+  }
+  const modelAvailable = models.includes(model);
+  const endRef = useRef<HTMLDivElement>(null);
+  const busyRef = useRef(false);
+  const loadChats = useCallback(async () => { const response = await fetch("/api/chats"); if (response.ok) { const data = await response.json(); setChats(data.chats); setNextCursor(data.nextCursor); } }, []);
+  async function loadMore() { if (!nextCursor) return; const response = await fetch(`/api/chats?cursor=${encodeURIComponent(nextCursor)}`); if (!response.ok) return; const data = await response.json(); setChats(previous => [...previous, ...data.chats.filter((chat: Chat) => !previous.some(existing => existing.id === chat.id))]); setNextCursor(data.nextCursor); }
+  useEffect(() => {
+    fetch("/api/chats").then(async response => { if (response.ok) { const data = await response.json(); setChats(data.chats); setNextCursor(data.nextCursor); } }).catch(() => undefined);
+    fetch("/api/models").then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error); setModels(data.models); setModel(current => current || releases.find(row => data.models.includes(row.id))?.id || data.models[0] || ""); }).catch(cause => setError(cause.message));
+  }, []);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+  async function openChat(chat: Chat) { if (busyRef.current) return; setError(""); setSidebarOpen(false); const response = await fetch(`/api/chats/${chat.id}`); if (!response.ok) { setError("Não foi possível abrir a conversa."); return; } const data = await response.json(); setMessages(data.chat.messages); setActiveId(chat.id); setModel(chat.model); }
+  function newChat() { if (busyRef.current) return; setActiveId(null); setMessages([]); setInput(""); setError(""); setSidebarOpen(false); setModel(current => models.includes(current) ? current : models.includes("nexus-original-v1") ? "nexus-original-v1" : models[0] || ""); }
+  async function removeChat(chat: Chat) { if (busyRef.current) return; const response = await fetch(`/api/chats/${chat.id}`, { method: "DELETE" }); if (!response.ok) { setError("Não foi possível excluir a conversa."); return; } if (activeId === chat.id) newChat(); await loadChats(); }
+  async function send() {
+    const content = input.trim(); if (!content || busyRef.current) return;
+    if (!modelAvailable) { setError("Este modelo está desativado. Inicie uma conversa com os pesos NEXUS."); return; }
+    if (user.credits < 1) { setError("Créditos esgotados. Peça uma recarga ao administrador."); return; }
+    busyRef.current = true; setBusy(true); setError(""); setInput(""); setSaved("");
+    const userMessage = { id: crypto.randomUUID(), role: "user", content };
+    const assistantId = crypto.randomUUID();
+    setMessages(previous => [...previous, userMessage, { id: assistantId, role: "assistant", content: "" }]);
+    let received = false; let generated = "";
+    try {
+      let chatId = activeId;
+      if (!chatId) { const response = await fetch("/api/chats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error); chatId = data.chat.id; setActiveId(chatId); await loadChats(); }
+      const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chatId, model, content, requestId: crypto.randomUUID() }) });
+      if (!response.ok) throw new Error((await response.json()).error || "Falha ao gerar resposta.");
+      if (!response.body) throw new Error("O navegador não recebeu o streaming.");
+      const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = "";
+      const processLine = (line: string) => { if (!line.trim()) return; const event = JSON.parse(line) as StreamEvent;
+        if (event.type === "meta" && typeof event.credits === "number") setUser(previous => ({ ...previous, credits: event.credits! }));
+        if (event.savedMemory) setSaved(event.savedMemory);
+        if (event.type === "delta") { received = true; generated += event.text || ""; setMessages(previous => previous.map(message => message.id === assistantId ? { ...message, content: generated } : message)); }
+        if (event.type === "error") throw new Error(event.message || "A geração falhou.");
+      };
+      for (;;) { const { done, value } = await reader.read(); if (done) break; buffer += decoder.decode(value, { stream: true }); let index: number; while ((index = buffer.indexOf("\n")) !== -1) { processLine(buffer.slice(0, index)); buffer = buffer.slice(index + 1); } }
+      buffer += decoder.decode();
+      if (buffer.trim()) processLine(buffer);
+      if (!received) setMessages(previous => previous.filter(message => message.id !== assistantId && message.id !== userMessage.id));
+      await loadChats();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao gerar resposta."); if (!received) { setInput(content); setMessages(previous => previous.filter(message => message.id !== assistantId && message.id !== userMessage.id)); } }
+    finally { fetch("/api/me").then(response => response.json()).then(data => { if (typeof data.credits === "number") setUser(data); }).catch(() => undefined); busyRef.current = false; setBusy(false); }
+  }
+  function keyDown(event: KeyboardEvent<HTMLTextAreaElement>) { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }
+  return <div className="flex h-dvh overflow-hidden bg-[#0c0d10]">
+    {saved && release?.memory && <button role="status" onClick={showMemories} className="fixed top-16 left-1/2 z-10 max-w-[75vw] -translate-x-1/2 truncate rounded-xl bg-indigo-950 px-4 py-2 text-sm text-indigo-100">Memória salva · {saved}</button>}
+    {sidebarOpen && <button aria-label="Fechar menu" className="fixed inset-0 z-20 bg-black/60 md:hidden" onClick={() => setSidebarOpen(false)}/>}
+    <aside className={`fixed inset-y-0 left-0 z-30 flex w-72 flex-col border-r border-white/5 bg-[#16171c] p-4 transition-transform md:static md:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <div className="mb-5 flex items-center justify-between px-2"><div className="flex items-center gap-2 text-lg font-bold"><Sparkles className="text-indigo-300" size={20}/> Nexus 2.0</div><button aria-label="Fechar menu" className="md:hidden" onClick={() => setSidebarOpen(false)}><X size={20}/></button></div>
+      <div className="mb-4 rounded-xl border border-indigo-400/15 bg-indigo-400/10 px-4 py-3"><div className="text-xs uppercase tracking-wider text-indigo-200/70">Seu saldo</div><div className="mt-1 text-xl font-semibold">{user.credits} <span className="text-sm font-normal text-zinc-400">créditos</span></div></div>
+      <button onClick={newChat} disabled={busy} className="flex items-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-left text-sm font-medium hover:bg-white/5"><Plus size={18}/> Novo chat</button>
+      {user.isAdmin && <Link href="/tasks" className="mt-3 rounded-xl border border-indigo-400/20 bg-indigo-400/10 px-4 py-3 text-sm text-indigo-200 hover:bg-indigo-400/15">Equipe de agentes →</Link>}
+      <div className="mt-6 mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Conversas</div>
+      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">{chats.map(chat => <div key={chat.id} className={`group flex items-center rounded-lg ${activeId === chat.id ? "bg-white/10" : "hover:bg-white/5"}`}><button onClick={() => openChat(chat)} className="min-w-0 flex-1 truncate px-3 py-2 text-left text-sm text-zinc-300">{chat.title}{releaseFor(chat.model) && <span className="block text-xs text-zinc-500">{labelFor(chat.model)}</span>}</button><button aria-label={`Excluir ${chat.title}`} title="Excluir conversa" onClick={() => removeChat(chat)} className="mr-2 p-1 text-zinc-500 opacity-0 hover:text-red-300 group-hover:opacity-100 focus:opacity-100"><Trash2 size={15}/></button></div>)}{nextCursor && <button onClick={loadMore} className="w-full rounded-lg px-3 py-2 text-left text-xs text-indigo-300 hover:bg-white/5">Carregar mais conversas</button>}</div>
+      <div className="mt-4 border-t border-white/10 pt-4"><label className="mb-2 block text-xs text-zinc-500">Recurso NEXUS</label><select aria-label="Recurso NEXUS" value={model} onChange={event => choose(event.target.value)} disabled={busy || !models.length} className="w-full rounded-lg border border-white/10 bg-[#25262e] px-3 py-2 text-sm"><option value="">{models.length ? "Selecione um recurso" : "Motor indisponível"}</option>{model && !modelAvailable && <option value={model} disabled>{labelFor(model)} · indisponível</option>}{models.map(name => <option key={name} value={name}>{labelFor(name)}</option>)}</select>
+        <button className="mt-2 text-sm text-indigo-300 hover:underline" onClick={() => versions.current?.showModal()}>Comparar versões</button>
+        <button className="ml-4 text-sm text-indigo-300 hover:underline" disabled={busy} onClick={showMemories}>Memórias</button>
+        <dialog ref={memoryPanel} aria-labelledby="memory-title" className="m-auto max-h-[80dvh] w-[min(92vw,32rem)] overflow-auto rounded-2xl border border-white/10 bg-[#191a20] p-5 text-zinc-100 backdrop:bg-black/70">
+          <div className="flex justify-between"><h2 id="memory-title" className="text-xl font-semibold">Memórias</h2>
+            <button aria-label="Fechar memórias" onClick={() => memoryPanel.current?.close()}><X size={20}/></button></div>
+          <p className="my-4 text-sm text-zinc-300">Na 0.4, escreva “Lembre que meu projeto se chama Aurora”. Declarações simples de nome e preferência também são salvas. Evite dados sensíveis.</p>
+          <p className="mb-4 text-xs text-zinc-400">Esquecer remove o registro para novos chats. O histórico continua separado. Excluir uma conversa mantém as memórias.</p>
+          <p role="status">{memoryStatus || (!memories.length && "Nenhuma memória salva.")}</p>
+          {memories.map(row => <div key={row.id} className="flex items-center justify-between gap-3 border-t border-white/10 py-3 text-sm">
+            <span className="min-w-0 break-words">{row.content}</span>
+            <button className="text-rose-300 hover:underline" onClick={() => forget(row.id)}>Esquecer</button>
+          </div>)}
+        </dialog>
+        <dialog ref={versions} aria-labelledby="versions-heading" className="m-auto max-h-[85dvh] w-[min(92vw,42rem)] overflow-auto rounded-2xl border border-white/10 bg-[#191a20] p-5 text-zinc-100 backdrop:bg-black/70">
+          <div className="flex items-center justify-between">
+            <h2 id="versions-heading" className="text-xl font-semibold">Versões do Nexus</h2>
+            <button aria-label="Fechar" onClick={() => versions.current?.close()}><X size={20}/></button>
+          </div>
+          <p className="my-4 text-sm text-zinc-400">Escolha uma versão para abrir um novo chat. O texto que você está digitando será mantido.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {releases.map(row => <article key={row.id} className="flex flex-col rounded-xl border border-white/10 bg-black/20 p-4">
+              <h3 className="font-semibold">{labelFor(row.id)}{row.id === model && <span className="ml-2 text-xs text-indigo-300">Em uso</span>}</h3>
+              <p className="mt-1 text-xs text-zinc-400">Base {row.base} · local</p>
+              <p className="my-4 flex-1 text-sm">{row.notes}</p>
+              <button disabled={busy || !models.includes(row.id)} className="rounded-lg bg-indigo-500 p-2 text-sm disabled:opacity-50" onClick={() => choose(row.id)}>{models.includes(row.id) ? "Usar esta versão" : "Indisponível"}</button>
+            </article>)}
+          </div>
+        </dialog>
+        <div className="mt-4 flex items-center justify-between text-sm"><span className="truncate text-zinc-400">{user.name}</span><div className="flex gap-3">{user.isAdmin && <Link className="text-indigo-300 hover:underline" href="/admin">Admin</Link>}<button aria-label="Sair" title="Sair" onClick={() => signOut({ callbackUrl: "/login" })}><LogOut size={17}/></button></div></div>
+      </div>
+    </aside>
+    <main className="flex min-w-0 flex-1 flex-col"><header className="flex h-16 shrink-0 items-center gap-3 border-b border-white/5 px-5"><button aria-label="Abrir menu" className="md:hidden" onClick={() => setSidebarOpen(true)}><Menu size={21}/></button><span className="truncate text-sm font-medium text-zinc-300">{activeId ? chats.find(chat => chat.id === activeId)?.title || "Conversa" : "Nova conversa"}</span><span className="ml-auto hidden rounded-full border border-white/10 px-3 py-1 text-xs text-zinc-500 sm:block">{release ? labelFor(model) + " · local" : model === "nexus-code-static-v1" ? "Análise estática local" : "Pesos próprios · experimental"}</span></header>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4"><div className="mx-auto max-w-3xl space-y-8 py-8">{messages.length ? messages.map(message => <MessageView key={message.id} message={message} model={model}/>) : <div className="flex min-h-[50vh] flex-col items-center justify-center text-center"><div className="mb-5 rounded-2xl bg-indigo-500/15 p-4 text-indigo-300"><Sparkles size={32}/></div><h1 className="text-3xl font-semibold">{model === "nexus-code-static-v1" ? "Analisar código Python" : release ? "Converse com o " + labelFor(model) : "NEXUS Original"}</h1><p className="mt-3 max-w-md text-sm leading-6 text-zinc-500">{model === "nexus-code-static-v1" ? "Cole um código Python para verificar sintaxe e alguns padrões de erro sem executá-lo. Esta ferramenta tem escopo limitado e não substitui testes." : release?.memory ? "Experimente dizer “Lembre que meu projeto se chama Aurora” e perguntar o nome em outro chat. Veja e apague registros em Memórias." : release?.python_check ? "Para revisar Python, cole seu código entre uma linha com ```python e outra com ```. Vou analisar o primeiro bloco sem executá-lo." : release ? "Pergunte ou peça ajuda com código. O modelo roda no seu computador." : "Gerador experimental de texto com pesos treinados por nós. Digite um começo de frase para continuar. Ele ainda não é um chatbot confiável e não usa o histórico para responder."}</p></div>}<div ref={endRef}/></div></div>
+      <div className="shrink-0 bg-gradient-to-t from-[#0c0d10] via-[#0c0d10] to-transparent px-4 pb-5 pt-3"><div className="mx-auto max-w-3xl">{error && <div role="alert" className="mb-3 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</div>}{model && !modelAvailable && <div role="status" className="mb-3 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-200">Esta conversa usa um modelo externo desativado. O histórico continua disponível; crie um novo chat para usar os pesos NEXUS.</div>}<div className="flex items-end gap-3 rounded-2xl border border-white/15 bg-[#202128] p-3 shadow-xl"><textarea aria-label={model === "nexus-code-static-v1" ? "Código Python" : release ? "Pergunta" : "Começo do texto"} maxLength={model === "nexus-original-v1" ? 2000 : 12000} placeholder={!modelAvailable ? "Modelo desativado" : user.credits ? model === "nexus-code-static-v1" ? "Cole o código Python aqui..." : release ? "Pergunte ou peça um código..." : "Digite o começo do texto..." : "Créditos esgotados"} value={input} onChange={event => setInput(event.target.value)} onKeyDown={keyDown} disabled={busy || user.credits < 1 || !modelAvailable} rows={1} className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-white placeholder:text-zinc-500"/><button aria-label={model === "nexus-code-static-v1" ? "Analisar código" : release ? "Enviar pergunta" : "Gerar continuação"} onClick={send} disabled={busy || !input.trim() || !modelAvailable || user.credits < 1} className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500 hover:bg-indigo-400"><Send size={18}/></button></div><p className="mt-2 text-center text-xs text-zinc-600">Enter envia · Shift+Enter quebra a linha · 1 crédito por resultado iniciado</p></div></div>
+    </main>
+  </div>;
+}

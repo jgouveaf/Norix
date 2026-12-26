@@ -1,0 +1,101 @@
+import releases from "../../../../releases.json";
+import { z } from "zod";
+import { Prisma } from "@prisma/client";
+import { currentUser } from "@/lib/auth";
+import { chargeFirstToken } from "@/lib/credits";
+import { extractMemory, recall } from "@/lib/memory";
+import { prisma } from "@/lib/db";
+import { engineHeaders, engineUrl, installedModels } from "@/lib/native-engine";
+
+const bodySchema = z.object({ chatId: z.string().min(1), model: z.string().min(1).max(200), content: z.string().trim().min(1).max(12000), requestId: z.uuid() });
+type EngineLine = { message?: { content?: string }; error?: string; done?: boolean };
+
+export async function POST(request: Request) {
+  const user = await currentUser();
+  if (!user) return Response.json({ error: "Entre na sua conta." }, { status: 401 });
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: "Mensagem ou modelo inválido." }, { status: 400 });
+  const { chatId, model, content, requestId } = parsed.data;
+  if (model === "nexus-original-v1" && content.length > 2000) return Response.json({ error: "Texto longo demais para o modelo experimental (máximo 2000 caracteres)." }, { status: 400 });
+  if (user.credits < 1) return Response.json({ error: "Créditos esgotados. Peça uma recarga ao administrador." }, { status: 402 });
+  const chat = await prisma.chat.findFirst({ where: { id: chatId, userId: user.id }, select: { id: true, model: true } });
+  if (!chat) return Response.json({ error: "Conversa não encontrada." }, { status: 404 });
+  if (chat.model !== model) return Response.json({ error: "O recurso desta conversa mudou. Abra uma conversa nova." }, { status: 400 });
+  if (await prisma.message.findUnique({ where: { requestId } })) return Response.json({ error: "Esta mensagem já foi enviada." }, { status: 409 });
+  try {
+    if (!(await installedModels()).includes(model)) return Response.json({ error: "Modelo NEXUS não disponível." }, { status: 400 });
+  } catch { return Response.json({ error: "Motor NEXUS indisponível." }, { status: 503 }); }
+
+  const memoryEnabled = releases.some(row => row.id === model && row.memory);
+  const memory = memoryEnabled ? extractMemory(content) : null;
+  let upstream: Response;
+  try {
+    const openModel = releases.some(row => row.id === model);
+    const history = openModel && chat.model === model
+      ? await prisma.message.findMany({ where: { chatId }, orderBy: { createdAt: "desc" }, take: 8, select: { role: true, content: true } })
+      : [];
+    const messages = [...history.reverse().filter(item => item.role === "user" || item.role === "assistant").map(item => ({ role: item.role, content: item.content.slice(0, 2500) })), { role: "user", content }];
+    const facts = memoryEnabled ? await recall(user.id, content, memory?.key) : undefined;
+    upstream = await fetch(engineUrl("/api/chat"), {
+      method: "POST", headers: { "Content-Type": "application/json", ...engineHeaders() },
+      body: JSON.stringify({ model, facts, messages: openModel ? messages : [{ role: "user", content }], stream: true, options: { num_predict: openModel ? 512 : 96 } }),
+      signal: request.signal,
+    });
+    if (!upstream.ok || !upstream.body) return Response.json({ error: `Motor NEXUS recusou a geração (${upstream.status}).` }, { status: 502 });
+  } catch { return Response.json({ error: "Não foi possível conectar ao motor NEXUS." }, { status: 503 }); }
+
+  const reader = upstream.body.getReader();
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let charged = false;
+      let answer = "";
+      let buffer = "";
+      const decoder = new TextDecoder();
+      let closed = false;
+      const send = (event: object) => { if (!closed) controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`)); };
+      const consume = async (line: string) => {
+        if (!line.trim()) return;
+        const item = JSON.parse(line) as EngineLine;
+        if (item.error) throw new Error(item.error);
+        const delta = item.message?.content || "";
+        if (!delta) return;
+        if (!charged) {
+          const credits = await chargeFirstToken(user.id, chatId, content, model, requestId, memory);
+          charged = true;
+          send({ type: "meta", credits, savedMemory: memory?.content });
+        }
+        answer += delta;
+        send({ type: "delta", text: delta });
+      };
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let newline: number;
+          while ((newline = buffer.indexOf("\n")) !== -1) {
+            const line = buffer.slice(0, newline);
+            buffer = buffer.slice(newline + 1);
+            await consume(line);
+          }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) await consume(buffer);
+        if (charged) await prisma.message.create({ data: { chatId, role: "assistant", content: answer } });
+        send({ type: "done", generated: charged });
+      } catch (error) {
+        if (charged) {
+          await prisma.message.create({ data: { chatId, role: "assistant", content: `${answer}\n\n[Resposta interrompida]` } }).catch(() => undefined);
+        }
+        const duplicate = error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+        send({ type: "error", message: duplicate ? "Esta mensagem já foi enviada." : error instanceof Error ? error.message : "A geração foi interrompida." });
+      } finally {
+        await reader.cancel().catch(() => undefined);
+        if (!closed) { controller.close(); closed = true; }
+      }
+    },
+    async cancel() { await reader.cancel().catch(() => undefined); },
+  });
+  return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no" } });
+}

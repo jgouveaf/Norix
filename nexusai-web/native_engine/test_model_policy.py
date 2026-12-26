@@ -1,0 +1,53 @@
+"""Garante que o modo de pesos próprios não chama um modelo de terceiros."""
+import json
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from native_engine.server import Handler
+
+
+class OwnWeightsPolicyTests(unittest.TestCase):
+    def test_default_exposes_only_own_weights_and_local_code_analysis(self):
+        class FakeGenerator:
+            def stream(self, prompt, max_tokens):
+                yield "texto próprio"
+
+        class TestHandler(Handler):
+            generator = FakeGenerator()
+            token = "test-secret"
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), TestHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        headers = {"X-Nexus-Token": "test-secret"}
+        try:
+            with patch.dict("os.environ", {"NEXUS_ENABLE_OPEN_MODEL": "0"}), \
+                    patch("native_engine.server.open_available") as available, \
+                    patch("native_engine.server.open_stream") as external:
+                with urlopen(Request(base + "/api/tags", headers=headers)) as response:
+                    names = [item["name"] for item in json.load(response)["models"]]
+                self.assertEqual(names, ["nexus-original-v1", "nexus-code-static-v1"])
+                payload = {"model": "nexus-open-qwen3.5-4b", "messages": [{"role": "user", "content": "oi"}]}
+                request = Request(base + "/api/chat", data=json.dumps(payload).encode(), headers=headers)
+                with self.assertRaises(HTTPError) as error:
+                    urlopen(request)
+                self.assertEqual(error.exception.code, 403)
+                payload["model"] = "nexus-original-v1"
+                request = Request(base + "/api/chat", data=json.dumps(payload).encode(), headers=headers)
+                with urlopen(request) as response:
+                    self.assertIn("texto próprio", response.read().decode())
+                available.assert_not_called()
+                external.assert_not_called()
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+
+if __name__ == "__main__":
+    unittest.main()
