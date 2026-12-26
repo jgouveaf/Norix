@@ -1,4 +1,15 @@
-# NexusAI 0.4.1
+# NexusAI 0.5
+
+A 0.5 acrescenta leitura de arquivos à 0.4.1. A conversa ainda usa o Qwen3.5 4B local. A meta de trocar o motor na 4.0 depende de avaliações de qualidade do modelo próprio.
+
+No Windows, na pasta nexusai-web, rode `py -3.12 -m pip install -r requirements-docs.txt` para instalar o leitor no Python 3.12 do launcher. Refaça o build e reinicie o app. Com o motor aberto habilitado, escolha Nexus 0.5, clique em **Anexar arquivo**, confira a prévia, selecione uma parte e envie a pergunta.
+
+- Até 2 MB por arquivo. PDF com camada de texto até 60 páginas, DOCX, XLSX, CSV, TXT, Markdown e código UTF-8. Sem OCR. Tabelas e layout podem perder formatação. XLSX usa valores armazenados, sem executar fórmulas. Não envie arquivos de origem duvidosa.
+- A prévia usa até 100 mil caracteres em partes de até 3.600. O leitor processa os bytes localmente. Somente a parte escolhida e a pergunta de até 1.200 caracteres são salvas no histórico e nos backups. A primeira resposta iniciada custa um crédito. A prévia é gratuita.
+- O envio com anexo não consulta memórias nem mensagens anteriores. Para analisar outro trecho, anexe novamente. Perguntas seguintes sem anexo usam o histórico limitado usual. Conteúdo muito denso pode ultrapassar os 4.096 tokens do motor. Confira os dados na fonte.
+- Teste com `py -3.12 -m unittest native_engine.test_read_file` e `npm.cmd run test:real`. Durante o teste real, com o servidor temporário na porta 3002, `py -3.12 scripts/check_attachment.py` verifica a interface com Chromium, Playwright e ReportLab instalados.
+
+## Base da versão 0.4.1
 
 A versão 0.4.1 mantém a memória da 0.4 e o mesmo Qwen3.5 4B local quando habilitado. O checkpoint próprio nexus-original-v1 continua experimental. O seletor mantém as versões anteriores. Consulte [instalação do motor e do app](nexusai-web/README.md).
 

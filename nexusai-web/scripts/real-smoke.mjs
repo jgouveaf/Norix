@@ -83,17 +83,18 @@ try {
   }
   assert(models.includes("nexus-0.4.1") === openEnabled, "Política da 0.4.1 incorreta");
   assert(models.includes("nexus-0.4") === openEnabled, "Política da 0.4 incorreta");
+  assert(models.includes("nexus-0.5") === openEnabled, "Política da 0.5 incorreta");
   if (openEnabled) {
-    const ask = async (content, model = "nexus-0.4.1") => {
+    const ask = async (content, model = "nexus-0.5", attachment) => {
       const { chat } = await (await post("/api/chats", { model })).json();
-      const reply = await post("/api/chat", { chatId: chat.id, content, model, requestId: crypto.randomUUID() });
+      const reply = await post("/api/chat", { chatId: chat.id, content, model, attachment, requestId: crypto.randomUUID() });
       const raw = await reply.text();
       assert(reply.ok, raw);
       const lines = raw.trim().split("\n").map(line => JSON.parse(line));
       assert(lines.at(-1).type === "done" && lines.at(-1).generated, raw);
       const answer = lines.filter(e => e.type === "delta").map(e => e.text).join("");
       const saved = (await (await api("/api/chats/" + chat.id)).json()).chat;
-      assert(saved.messages[0].content === content && saved.messages[1].content === answer, "Histórico contaminado");
+      assert(saved.messages[0].content === (attachment ? content + "\n\n📎 " + attachment : content) && saved.messages[1].content === answer, "Histórico contaminado");
       console.log(model, answer.slice(0, 110));
       return answer;
     };
@@ -120,6 +121,15 @@ try {
     assert((await remove(first[0].id)).status === 204 && !(await list()).length, "Não apagou");
     assert(!(await ask(question)).includes("Tulipa83"), "Ainda lembra após exclusão");
     assert((await (await api("/api/me")).json()).credits === 89, "Cobrança incorreta");
+    const upload = (ext, body) => api("/api/documents?ext=" + ext, {method: "POST", body});
+    assert((await upload("pdf", "invalido")).status === 422, "PDF inválido aceito");
+    const csv = await upload("csv", "cidade,codigo\nRecife,72391\nNatal,41852");
+    assert(csv.ok, "Leitor indisponível");
+    const excerpt = (await csv.json()).text;
+    const answer = await ask("Qual o código de Natal? Responda só o número.", "nexus-0.5", "dados.csv\n" + excerpt);
+    assert(answer.includes("41852") && !answer.includes("72391"), "Leitura incorreta do CSV");
+    assert(!(await list()).length, "Anexo virou memória");
+    assert((await (await api("/api/me")).json()).credits === 88, "Custo do anexo incorreto");
   }
   console.log("OK: geração, histórico, créditos e política de versões.");
   console.log(`Amostra experimental: ${JSON.stringify(text.slice(0, 120))}`);
