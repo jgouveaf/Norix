@@ -58,10 +58,12 @@ try {
   result = await send("Olá Nexus"); assert(result.status === 200 && result.text.includes('"text":"Olá"') && result.text.includes('"text":" mundo"'), "Streaming de trechos falhou");
   response = await api("/api/me"); assert((await response.json()).credits === 99, "Primeiro trecho deveria descontar exatamente um crédito");
   response = await api(`/api/chats/${chat.id}`); const saved = (await response.json()).chat.messages; assert(saved.length === 2 && saved[1].content === "Olá mundo", "Mensagens não foram salvas");
+  response = await api("/admin"); assert(response.status === 307, "Painel exposto");
   response = await api("/api/admin/users"); assert(response.status === 403, "Usuário comum acessou administração");
   response = await post("/api/tasks", { goal: "Criar uma página local" }); assert(response.status === 403, "Usuário comum acessou agentes com ferramentas");
   response = await api("/api/tasks/status"); assert(response.status === 403, "Usuário comum consultou o sandbox dos agentes");
   await prisma.user.update({ where: { email }, data: { isAdmin: true } });
+  response = await api("/admin"); assert(response.ok && (await response.text()).includes("Saúde do Nexus"), "Painel indisponível");
   response = await api("/tasks"); assert(response.status === 200 && (await response.text()).includes("Equipe local"), "Página da equipe não abriu para admin");
   response = await post("/api/admin/users", { userId: me.id, amount: 5 }); assert(response.status === 200 && (await response.json()).user.credits === 104, "Recarga admin falhou");
   await prisma.user.update({ where: { email }, data: { credits: 1 } });

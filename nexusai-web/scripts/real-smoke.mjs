@@ -81,9 +81,10 @@ try {
     assert(openSaved.length === 2 && openSaved[1].content === openAnswer, "Resposta do modelo aberto não foi salva");
     console.log(`Amostra de ${model}: ${JSON.stringify(openAnswer.slice(0, 300))}`);
   }
+  assert(models.includes("nexus-0.4.1") === openEnabled, "Política da 0.4.1 incorreta");
   assert(models.includes("nexus-0.4") === openEnabled, "Política da 0.4 incorreta");
   if (openEnabled) {
-    const ask = async (content, model = "nexus-0.4") => {
+    const ask = async (content, model = "nexus-0.4.1") => {
       const { chat } = await (await post("/api/chats", { model })).json();
       const reply = await post("/api/chat", { chatId: chat.id, content, model, requestId: crypto.randomUUID() });
       const raw = await reply.text();

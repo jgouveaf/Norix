@@ -4,6 +4,9 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db";
 
 export const authOptions: NextAuthOptions = {
+  ...(process.env.NEXUS_DEV === "1" ? {
+    cookies: { sessionToken: { name: "nexus-dev.session", options: { httpOnly: true, sameSite: "lax" as const, path: "/" } } }
+  } : {}),
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
   providers: [CredentialsProvider({

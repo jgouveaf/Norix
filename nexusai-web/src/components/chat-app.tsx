@@ -145,7 +145,7 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
         <dialog ref={memoryPanel} aria-labelledby="memory-title" className="m-auto max-h-[80dvh] w-[min(92vw,32rem)] overflow-auto rounded-2xl border border-white/10 bg-[#191a20] p-5 text-zinc-100 backdrop:bg-black/70">
           <div className="flex justify-between"><h2 id="memory-title" className="text-xl font-semibold">Memórias</h2>
             <button aria-label="Fechar memórias" onClick={() => memoryPanel.current?.close()}><X size={20}/></button></div>
-          <p className="my-4 text-sm text-zinc-300">Na 0.4, escreva “Lembre que meu projeto se chama Aurora”. Declarações simples de nome e preferência também são salvas. Evite dados sensíveis.</p>
+          <p className="my-4 text-sm text-zinc-300">A partir da 0.4, escreva “Lembre que meu projeto se chama Aurora”. Declarações simples de nome e preferência também são salvas. Evite dados sensíveis.</p>
           <p className="mb-4 text-xs text-zinc-400">Esquecer remove o registro para novos chats. O histórico continua separado. Excluir uma conversa mantém as memórias.</p>
           <p role="status">{memoryStatus || (!memories.length && "Nenhuma memória salva.")}</p>
           {memories.map(row => <div key={row.id} className="flex items-center justify-between gap-3 border-t border-white/10 py-3 text-sm">

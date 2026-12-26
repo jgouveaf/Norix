@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $project = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location -LiteralPath $project
@@ -54,6 +54,19 @@ if ($env:NEXUS_ENABLE_OPEN_MODEL -eq '1' -and (Test-Path -LiteralPath $openModel
         $env:LOCAL_VISION_MODEL = 'nexus-open-qwen3.5-4b'
     }
     $openProcess = Start-Process -FilePath $llamaServer -ArgumentList $args -WorkingDirectory $project -WindowStyle Hidden -PassThru
+}
+$backupScript = Join-Path $project '..\infra\backup.py'
+$backupJob = $null
+$dbLine = Get-Content -LiteralPath '.env' | Where-Object { $_ -like 'DATABASE_URL=*' } | Select-Object -Last 1
+$db = if ($env:DATABASE_URL) { $env:DATABASE_URL } elseif ($dbLine) { $dbLine.Split('=',2)[1].Trim('"') }
+$autoBackup = $db -eq 'file:./nexusai.db'
+if ($autoBackup) {
+    & $python $backupScript
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'Falha no backup local.' }
+} else { Write-Warning 'Banco alternativo sem backup automatico.' }
+if (-not (Test-Path '.next/BUILD_ID')) {
+    npm.cmd run build
+    if ($LASTEXITCODE -ne 0) { throw 'Build falhou.' }
 }
 $engine = Start-Process -FilePath $python -ArgumentList @('-m', 'native_engine.server') -WorkingDirectory $project -WindowStyle Hidden -PassThru
 try {
@@ -115,8 +128,15 @@ try {
         }
     }
     Write-Host 'Motor NEXUS pronto. Abrindo app em http://127.0.0.1:3000'
-    npm run dev
+    if ($autoBackup) {
+        $backupJob = Start-Job -ArgumentList $python,$backupScript -ScriptBlock {
+            param($exe,$scriptPath)
+            & $exe $scriptPath --daily
+        }
+    }
+    npm.cmd run start
 } finally {
+    if ($backupJob) { Remove-Job -Job $backupJob -Force }
     if ($agentProcess -and -not $agentProcess.HasExited) { Stop-Process -Id $agentProcess.Id -Force }
     if (-not $engine.HasExited) { Stop-Process -Id $engine.Id -Force }
     if ($openProcess -and -not $openProcess.HasExited) { Stop-Process -Id $openProcess.Id -Force }
