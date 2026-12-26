@@ -83,11 +83,12 @@ try {
   }
   assert(models.includes("nexus-0.4.1") === openEnabled, "Política da 0.4.1 incorreta");
   assert(models.includes("nexus-0.4") === openEnabled, "Política da 0.4 incorreta");
+  assert(models.includes("nexus-0.6") === openEnabled, "Política da 0.6 incorreta");
   assert(models.includes("nexus-0.5") === openEnabled, "Política da 0.5 incorreta");
   if (openEnabled) {
-    const ask = async (content, model = "nexus-0.5", attachment) => {
+    const ask = async (content, model = "nexus-0.6", attachment, web = false) => {
       const { chat } = await (await post("/api/chats", { model })).json();
-      const reply = await post("/api/chat", { chatId: chat.id, content, model, attachment, requestId: crypto.randomUUID() });
+      const reply = await post("/api/chat", { chatId: chat.id, content, model, attachment, web, requestId: crypto.randomUUID() });
       const raw = await reply.text();
       assert(reply.ok, raw);
       const lines = raw.trim().split("\n").map(line => JSON.parse(line));
@@ -130,6 +131,18 @@ try {
     assert(answer.includes("41852") && !answer.includes("72391"), "Leitura incorreta do CSV");
     assert(!(await list()).length, "Anexo virou memória");
     assert((await (await api("/api/me")).json()).credits === 88, "Custo do anexo incorreto");
+    const model = "nexus-0.6";
+    const {chat} = await (await post("/api/chats", {model})).json();
+    const search = extra => post("/api/chat", {chatId:chat.id,model,web:true,content:"?",requestId:crypto.randomUUID(),...extra});
+    assert((await search({attachment:"dados pessoais"})).status === 400, "Pesquisa aceitou anexo");
+    assert((await search({model:"nexus-0.5"})).status === 400, "Pesquisa em versão antiga");
+    assert((await search({})).status === 422, "Busca vazia deveria falhar");
+    assert((await (await api("/api/me")).json()).credits === 88, "Cobrou sem fontes");
+    const webAnswer = await ask("Quem foi Santos Dumont?",model,undefined,true);
+    console.log(webAnswer);
+    assert(webAnswer.includes("Fontes consultadas") && webAnswer.includes("https://pt.wikipedia.org/wiki/") && /aviador|aviação|inventor|aeron[aá]utica/i.test(webAnswer.split("Fontes consultadas")[0]), "Resposta web sem evidência");
+    assert((await (await api("/api/me")).json()).credits === 87, "Custo web incorreto");
+
   }
   console.log("OK: geração, histórico, créditos e política de versões.");
   console.log(`Amostra experimental: ${JSON.stringify(text.slice(0, 120))}`);

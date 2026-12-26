@@ -1,4 +1,14 @@
-# NexusAI 0.5
+# NexusAI 0.6
+
+Abra uma nova conversa com Nexus 0.6 e ative **Pesquisar na web** antes de enviar, por exemplo, “Quem foi Santos Dumont?”. A busca fica desligada por padrão e volta ao modo local após o primeiro trecho de resposta. Se o envio falhar antes disso, a opção continua selecionada para outra tentativa. Confira o botão antes de reenviar.
+
+- Pesquisa limitada à Wikipédia em português, Wikinotícias em português e MDN em português. A pergunta de até 240 caracteres, com pequenas remoções de prefixos e pontuação, é enviada aos três serviços externos. Evite dados privados. A busca não envia o histórico, memórias ou anexos e não cria memórias. A síntese continua local no Qwen.
+- O servidor abre páginas HTTPS dos três provedores, rejeita redirecionamentos e verifica se há texto relacionado. Usa até uma página por site. A lista final traz os links lidos e a data da consulta, mantidos no histórico. Coincidência de palavras não comprova uma afirmação. Confira os links, principalmente quando os sites divergem ou repetem a mesma fonte.
+- Sem resultados utilizáveis, o app retorna um aviso sem iniciar a geração nem cobrar. Vale a cobrança usual de um crédito ao começar a resposta. A leitura de anexos e a pesquisa são modos separados.
+- Atualização com o app parado em nexusai-web. Execute `npm.cmd ci`, `npx.cmd prisma generate`, `npm.cmd run build` e `.\start.ps1`. A 0.6 não requer migração adicional.
+- Testes em nexusai-web com `node --import tsx --test scripts/test-research.ts`, `npm.cmd test` e `npm.cmd run test:real`. O último requer o motor ativo e internet para testar as fontes reais. Para a verificação opcional de interface rode `py -3.12 scripts/check_attachment.py` durante a execução da instância temporária de test:real.
+
+## Nexus 0.5
 
 A 0.5 acrescenta leitura de arquivos à 0.4.1. A conversa ainda usa o Qwen3.5 4B local. A meta de trocar o motor na 4.0 depende de avaliações de qualidade do modelo próprio.
 
