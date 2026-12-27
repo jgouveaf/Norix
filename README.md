@@ -1,4 +1,19 @@
-# NexusAI 0.6
+# NexusAI 0.7
+
+Escolha **Nexus 0.7** em uma nova conversa. Clique em **Imagem** ou cole uma captura com **Ctrl+V** no campo da pergunta. Confira a prévia antes de enviar. Para ler letras pequenas, recorte a região de interesse.
+
+- Uma imagem PNG, JPEG ou WebP estática por envio, até 5 MB e 24 megapixels. Pergunta de até 1.200 caracteres. Um crédito ao começar a resposta. Pesquisa e documentos ficam separados.
+- O servidor usa Sharp para recodificar em JPEG com até 1.280 pixels no lado maior, sem metadados EXIF. A inferência usa o Qwen3.5 4B local com o projetor visual. O modelo experimental de pesos próprios não interpreta imagens.
+- Sem memória nem histórico anterior durante a análise visual. O banco salva a pergunta, um marcador e a resposta, que pode conter dados extraídos da imagem. Não salva a foto. Reenvie para outra inspeção. Confira transcrições e diagnósticos antes de usá-los.
+- O seletor só mostra a 0.7 se o motor local informar visão ativa em /props. Requer NEXUS_ENABLE_OPEN_MODEL=1 e runtime/models/mmproj-Qwen3.5-4B-Q8_0.gguf compatível. Os pesos ficam fora do Git.
+- Com o app parado, em nexusai-web execute `npm.cmd ci`, `npx.cmd prisma generate`, `npm.cmd run build` e `.\start.ps1`. Sem migração adicional.
+- Teste visual com o motor ativo em outro terminal na mesma pasta, via `py -3.12 scripts/check_vision.py`. Requer Matplotlib com sua foto de exemplo, Playwright e Chromium. Usa porta 3017 e banco temporário. O teste simula a colagem de uma captura do navegador, envia um JPEG e verifica saldo, histórico e recusas.
+
+### Verificação local
+
+Com a visão habilitada e Matplotlib instalado, defina `$env:NEXUS_TEST_PHOTO='1'` antes de executar `npm.cmd run test:real` para incluir o envio de JPEG pela API. Rode as suítes uma de cada vez. Nos testes simultâneos o computador ficou com menos de 1 GB de RAM livre e a inicialização do servidor temporário excedeu o prazo. O teste com foto validou a descrição geral do uniforme e a ausência de base64 no histórico. Uma execução direta inventou texto na placa de identificação. As referências da busca não garantem atualidade dos fatos.
+
+## NexusAI 0.6
 
 Abra uma nova conversa com Nexus 0.6 e ative **Pesquisar na web** antes de enviar, por exemplo, “Quem foi Santos Dumont?”. A busca fica desligada por padrão e volta ao modo local após o primeiro trecho de resposta. Se o envio falhar antes disso, a opção continua selecionada para outra tentativa. Confira o botão antes de reenviar.
 

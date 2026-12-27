@@ -39,7 +39,7 @@ const post = (path, body) => api(path, { method: "POST", headers: { "Content-Typ
 const prisma = new PrismaClient({ datasources: { db: { url: env.DATABASE_URL } } });
 try {
   let ready = false;
-  for (let i = 0; i < 100; i++) { if (next.exitCode !== null) break; try { if ((await fetch(base + "/login")).ok) { ready = true; break; } } catch {} await wait(200); }
+  for (let i = 0; i < 400; i++) { if (next.exitCode !== null) break; try { if ((await fetch(base + "/login")).ok) { ready = true; break; } } catch {} await wait(200); }
   assert(ready, `Next.js não iniciou: ${output}`);
   const email = `real-smoke-${Date.now()}@local.test`;
   let response = await post("/api/register", { name: "Teste Real", email, password: "senha-forte-123" }); assert(response.status === 201, "Cadastro real falhou");
@@ -83,6 +83,7 @@ try {
   }
   assert(models.includes("nexus-0.4.1") === openEnabled, "Política da 0.4.1 incorreta");
   assert(models.includes("nexus-0.4") === openEnabled, "Política da 0.4 incorreta");
+  console.log("Visão 0.7:", models.includes("nexus-0.7"));
   assert(models.includes("nexus-0.6") === openEnabled, "Política da 0.6 incorreta");
   assert(models.includes("nexus-0.5") === openEnabled, "Política da 0.5 incorreta");
   if (openEnabled) {
@@ -99,6 +100,19 @@ try {
       console.log(model, answer.slice(0, 110));
       return answer;
     };
+    const testPhoto = models.includes("nexus-0.7") && process.env.NEXUS_TEST_PHOTO === "1";
+    if (testPhoto) {
+      const { execFileSync } = await import("node:child_process");
+      const jpeg = execFileSync("py", ["-3.12","-c","from pathlib import Path;from matplotlib import get_data_path;import sys;sys.stdout.buffer.write(Path(get_data_path(),'sample_data','grace_hopper.jpg').read_bytes())"]);
+      const model = "nexus-0.7";
+      const {chat} = await (await post("/api/chats",{model})).json();
+      const reply = await post("/api/chat",{model,chatId:chat.id,content:"Descreva a roupa da pessoa na foto em uma frase.",image:"data:image/jpeg;base64,"+jpeg.toString("base64"),requestId:crypto.randomUUID()});
+      const raw = await reply.text();
+      const saved = (await (await api("/api/chats/"+chat.id)).json()).chat.messages;
+      console.log("Foto:",saved[1]?.content);
+      assert(reply.ok && /uniforme|farda|militar|marinha|naval/i.test(saved[1]?.content) && !JSON.stringify(saved).includes("data:image") && raw.includes('"type":"done"'),raw.slice(-350));
+    }
+    const cost = Number(testPhoto);
     const list = async () => (await api("/api/memories")).json();
     const remove = id => api("/api/memories?id=" + id, { method: "DELETE" });
     const question = "Qual o nome do meu projeto? Responda só o nome ou desconhecido.";
@@ -121,7 +135,7 @@ try {
     cookie = owner;
     assert((await remove(first[0].id)).status === 204 && !(await list()).length, "Não apagou");
     assert(!(await ask(question)).includes("Tulipa83"), "Ainda lembra após exclusão");
-    assert((await (await api("/api/me")).json()).credits === 89, "Cobrança incorreta");
+    assert((await (await api("/api/me")).json()).credits === 89 - cost, "Cobrança incorreta");
     const upload = (ext, body) => api("/api/documents?ext=" + ext, {method: "POST", body});
     assert((await upload("pdf", "invalido")).status === 422, "PDF inválido aceito");
     const csv = await upload("csv", "cidade,codigo\nRecife,72391\nNatal,41852");
@@ -130,18 +144,18 @@ try {
     const answer = await ask("Qual o código de Natal? Responda só o número.", "nexus-0.5", "dados.csv\n" + excerpt);
     assert(answer.includes("41852") && !answer.includes("72391"), "Leitura incorreta do CSV");
     assert(!(await list()).length, "Anexo virou memória");
-    assert((await (await api("/api/me")).json()).credits === 88, "Custo do anexo incorreto");
+    assert((await (await api("/api/me")).json()).credits === 88 - cost, "Custo do anexo incorreto");
     const model = "nexus-0.6";
     const {chat} = await (await post("/api/chats", {model})).json();
     const search = extra => post("/api/chat", {chatId:chat.id,model,web:true,content:"?",requestId:crypto.randomUUID(),...extra});
     assert((await search({attachment:"dados pessoais"})).status === 400, "Pesquisa aceitou anexo");
     assert((await search({model:"nexus-0.5"})).status === 400, "Pesquisa em versão antiga");
     assert((await search({})).status === 422, "Busca vazia deveria falhar");
-    assert((await (await api("/api/me")).json()).credits === 88, "Cobrou sem fontes");
+    assert((await (await api("/api/me")).json()).credits === 88 - cost, "Cobrou sem fontes");
     const webAnswer = await ask("Quem foi Santos Dumont?",model,undefined,true);
     console.log(webAnswer);
     assert(webAnswer.includes("Fontes consultadas") && webAnswer.includes("https://pt.wikipedia.org/wiki/") && /aviador|aviação|inventor|aeron[aá]utica/i.test(webAnswer.split("Fontes consultadas")[0]), "Resposta web sem evidência");
-    assert((await (await api("/api/me")).json()).credits === 87, "Custo web incorreto");
+    assert((await (await api("/api/me")).json()).credits === 87 - cost, "Custo web incorreto");
 
   }
   console.log("OK: geração, histórico, créditos e política de versões.");

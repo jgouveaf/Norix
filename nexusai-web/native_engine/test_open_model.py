@@ -17,6 +17,18 @@ class OpenModelTests(unittest.TestCase):
         body = b"".join(("data: " + json.dumps(event) + "\n\n").encode() for event in events)
         self.assertEqual("".join(open_model.deltas(io.BytesIO(body + b"data: [DONE]\n"))), "Olá, mundo")
 
+    def test_vision_rejects_remote_and_previous_version(self):
+        for version in ("nexus-0.6", "nexus-0.7"):
+            with self.assertRaises(ValueError):
+                open_model.open_stream([{"role":"user","content":"oi"}], release=version, image="https://invalid.example/a.jpg")
+
+    def test_vision_discovery(self):
+        with patch.dict("os.environ", {"NEXUS_ENGINE_TOKEN":"a" * 40}):
+            for active in (True, False):
+                props = json.dumps({"modalities":{"vision":active}}).encode()
+                with patch.object(open_model, "urlopen", return_value=io.BytesIO(props)):
+                    self.assertEqual(open_model.vision_available(), active)
+
     def test_requires_last_user_message(self):
         with self.assertRaises(ValueError):
             open_model.open_stream([{"role": "assistant", "content": "oi"}])

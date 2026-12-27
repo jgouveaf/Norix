@@ -1,4 +1,5 @@
 """Ponte para um modelo aberto servido localmente pelo llama.cpp, sem nuvem."""
+import base64
 import json
 import os
 from pathlib import Path
@@ -29,7 +30,15 @@ def available() -> bool:
         return False
 
 
-def open_stream(messages: list[dict], max_tokens: int = 512, release: str = MODEL_ID):
+def vision_available() -> bool:
+    try:
+        with urlopen(Request(BASE_URL + "/props", headers=_headers()), timeout=3) as response:
+            return json.load(response).get("modalities", {}).get("vision") is True
+    except (OSError, ValueError, AttributeError, KeyError):
+        return False
+
+
+def open_stream(messages: list[dict], max_tokens: int = 512, release: str = MODEL_ID, image=None):
     """Abre o SSE antes da resposta HTTP da NEXUS para falhar sem cobrança."""
     history = [{"role": item["role"], "content": item["content"]}
                for item in messages if item.get("role") in ("user", "assistant")
@@ -37,6 +46,16 @@ def open_stream(messages: list[dict], max_tokens: int = 512, release: str = MODE
     if not history or history[-1]["role"] != "user":
         raise ValueError("É preciso enviar uma mensagem do usuário.")
     profile = RELEASES[release]
+    if image is not None:
+        if not profile.get("vision") or not isinstance(image, str) or len(image) > 2000000:
+            raise ValueError("Imagem inválida")
+        raw = base64.b64decode(image, validate=True)
+        if not raw.startswith(b"\xff\xd8\xff") or not raw.endswith(b"\xff\xd9"):
+            raise ValueError("JPEG inválido")
+        history = [{"role": "user", "content": [
+            {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + image}},
+            {"type": "text", "text": history[-1]["content"]},
+        ]}]
     system = {"role": "system", "content": profile["instruction"]}
     payload = json.dumps({"model": MODEL_ID, "messages": [system, *history],
                           "stream": True, "max_tokens": max_tokens,
