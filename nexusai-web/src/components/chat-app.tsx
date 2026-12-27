@@ -214,6 +214,7 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
           className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-sm text-zinc-300 hover:bg-white/10 aria-pressed:border-indigo-400 aria-pressed:bg-indigo-500/20 aria-pressed:text-indigo-200">
           <Globe size={15}/> Pesquisar na web
         </button>}
+        {busy && !web && messages.at(-1)?.content === "" && <p role="status" className="mb-2 text-xs text-indigo-200">Preparando resposta local… Após uma pausa, o carregamento pode demorar.</p>}
         {web && <p role="status" className="mb-2 text-xs text-indigo-200">{busy ? "Consultando páginas e preparando a resposta…" : "Só neste envio. Termos da pergunta vão para Wikipédia, Wikinotícias e MDN. Não inclua dados pessoais."}</p>}
         {!photo && !web && release?.documents && modelAvailable && <Attachment key={revision} busy={busy || reading} loading={setReading} onChange={setAttachment}/>}</div><div className="flex items-end gap-3 rounded-2xl border border-white/15 bg-[#202128] p-3 shadow-xl"><textarea onPaste={event => {
         const file = event.clipboardData.files[0];

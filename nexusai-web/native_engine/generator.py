@@ -6,10 +6,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Iterator
 
-import torch
 from tokenizers import Tokenizer
-
-from native_engine.transformer import CharacterTransformer
 
 
 MODEL_ID = "nexus-original-v1"
@@ -27,20 +24,32 @@ class NativeGenerator:
         manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
         if config.get("architecture") != "bpe-transformer-v1" or manifest.get("model_id") != MODEL_ID:
             raise ValueError("Arquitetura ou manifesto do checkpoint incompatível.")
-        if hashlib.sha256((folder / "weights.pt").read_bytes()).hexdigest() != manifest["weights_sha256"]:
-            raise ValueError("Hash dos pesos não confere com o modelo NEXUS aprovado.")
+        with (folder / "weights.pt").open("rb") as weights:
+            if hashlib.file_digest(weights, "sha256").hexdigest() != manifest["weights_sha256"]:
+                raise ValueError("Hash dos pesos não confere com o modelo NEXUS aprovado.")
         if hashlib.sha256((folder / "tokenizer.json").read_bytes()).hexdigest() != config["tokenizer_sha256"]:
             raise ValueError("Hash do tokenizador não confere.")
         self.tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
         if self.tokenizer.get_vocab_size() != config["vocab_size"]:
             raise ValueError("Vocabulário incompatível.")
+        self.digest = manifest["weights_sha256"]
+        self.config = config
+        self.lock = Lock()
+        self.model = None
+
+    def _load(self):
+        import torch
+        from native_engine.transformer import CharacterTransformer
+        with (self.folder / "weights.pt").open("rb") as weights:
+            if hashlib.file_digest(weights, "sha256").hexdigest() != self.digest:
+                raise ValueError("Os pesos mudaram desde a inicialização.")
+        config = self.config
         torch.set_num_threads(min(2, torch.get_num_threads()))
-        self.model = CharacterTransformer(config["vocab_size"], config["context"],
+        model = CharacterTransformer(config["vocab_size"], config["context"],
                                           config["width"], config["layers"],
                                           config["heads"], config["dropout"])
-        self.model.load_state_dict(torch.load(folder / "weights.pt", map_location="cpu", weights_only=True))
-        self.model.eval()
-        self.lock = Lock()
+        model.load_state_dict(torch.load(self.folder / "weights.pt", map_location="cpu", weights_only=True, mmap=True))
+        self.model = model.eval()
 
     def stream(self, prompt: str, max_new_tokens: int = 96, temperature: float = 0.65,
                seed: int | None = None) -> Iterator[str]:
@@ -51,6 +60,10 @@ class NativeGenerator:
         ids = self.tokenizer.encode(prompt).ids
         if not ids:
             raise ValueError("O texto não gerou tokens para este modelo.")
+        with self.lock:
+            if self.model is None:
+                self._load()
+        import torch
         emitted = self.tokenizer.decode(ids)
         random = torch.Generator().manual_seed(seed if seed is not None else secrets.randbits(63))
         unk_id = self.tokenizer.token_to_id("[UNK]")

@@ -28,6 +28,16 @@ if (Test-Path -LiteralPath $localPython) {
     throw 'Python do motor não encontrado. Crie .venv-native conforme o README.'
 }
 
+$storage = Join-Path $project '..\.nexus-local'
+$tempDir = Join-Path $storage 'tmp'
+New-Item -ItemType Directory -Force -Path $tempDir | Out-Null
+$env:TEMP = $tempDir
+$env:TMP = $tempDir
+$idleSeconds = 600
+if ($env:NEXUS_IDLE_SECONDS) {
+    $idleSeconds = [int]$env:NEXUS_IDLE_SECONDS
+    if ($idleSeconds -ne -1 -and $idleSeconds -lt 30) { throw 'NEXUS_IDLE_SECONDS: use -1 ou pelo menos 30.' }
+}
 $openProcess = $null
 $agentProcess = $null
 $openModel = Join-Path $project 'runtime\models\Qwen3.5-4B-Q4_K_M.gguf'
@@ -48,7 +58,7 @@ if ($env:NEXUS_ENABLE_OPEN_MODEL -eq '1' -and (Test-Path -LiteralPath $openModel
     if ($device -eq 'cuda' -and -not $useCuda) { throw 'CUDA solicitado, mas a GPU não tem pelo menos 4,5 GB livres ou o runtime CUDA está ausente.' }
     $llamaServer = if ($useCuda) { $cudaServer } else { $cpuServer }
     $gpuLayers = if ($useCuda) { '99' } else { '0' }
-    $args = @('-m', ('"' + $openModel + '"'), '--alias', 'nexus-open-qwen3.5-4b', '--host', '127.0.0.1', '--port', '8003', '--api-key', $env:NEXUS_ENGINE_TOKEN, '--ctx-size', '4096', '--parallel', '1', '--threads', '8', '--n-gpu-layers', $gpuLayers, '--reasoning', 'off', '--jinja')
+    $args = @('-m', ('"' + $openModel + '"'), '--alias', 'nexus-open-qwen3.5-4b', '--host', '127.0.0.1', '--port', '8003', '--api-key', $env:NEXUS_ENGINE_TOKEN, '--ctx-size', '4096', '--parallel', '1', '--threads', '8', '--n-gpu-layers', $gpuLayers, '--reasoning', 'off', '--jinja', '--sleep-idle-seconds', [string]$idleSeconds)
     if ((Test-Path -LiteralPath $visionModel) -and (Get-Item -LiteralPath $visionModel).Length -eq 366894560) {
         $args += @('--mmproj', ('"' + $visionModel + '"'), '--no-mmproj-offload')
         $env:LOCAL_VISION_MODEL = 'nexus-open-qwen3.5-4b'

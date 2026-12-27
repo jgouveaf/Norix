@@ -32,8 +32,8 @@ try:
         assert req.post("/api/register",data=account).ok
         csrf = req.get("/api/auth/csrf").json()["csrfToken"]
         req.post("/api/auth/callback/credentials",form={**account,"csrfToken":csrf,"json":"true"})
-        assert "nexus-0.7" in req.get("/api/models").json()["models"]
-        def invalid(model="nexus-0.7", **extra):
+        assert "nexus-0.7.1" in req.get("/api/models").json()["models"]
+        def invalid(model="nexus-0.7.1", **extra):
             chat = req.post("/api/chats", data=dict(model=model)).json()["chat"]
             data = dict(chatId=chat["id"], model=model, content="Teste", requestId=str(uuid.uuid4()),image="data:image/png;base64,YWJj",**extra)
             assert req.post("/api/chat",data=data).status == 400

@@ -12,7 +12,7 @@ import time
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-STORE = Path(os.getenv("LOCALAPPDATA", Path.home())) / "NexusAI" / "backups"
+STORE = ROOT / ".nexus-local" / "backups"
 DBS = ["nexusai-web/prisma/nexusai.db", "aethercore/data/aethercore.db"]
 MODEL = "nexusai-web/native_engine/checkpoints/nexus-original-v1/"
 FILES = [MODEL + file for file in ("weights.pt", "manifest.json", "config.json", "tokenizer.json")]

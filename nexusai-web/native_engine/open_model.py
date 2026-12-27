@@ -62,7 +62,7 @@ def open_stream(messages: list[dict], max_tokens: int = 512, release: str = MODE
                           "temperature": profile["temperature"]}, ensure_ascii=False).encode("utf-8")
     request = Request(BASE_URL + "/v1/chat/completions", data=payload, method="POST",
                       headers={**_headers(), "Content-Type": "application/json"})
-    return urlopen(request, timeout=90)
+    return urlopen(request, timeout=180)
 
 
 def deltas(response):

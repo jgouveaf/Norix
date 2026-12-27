@@ -1,4 +1,27 @@
-# NexusAI 0.7
+# NexusAI 0.7.1
+
+A versão 0.7.1 mantém as funções da 0.7. O PyTorch e os pesos experimentais só são carregados no primeiro uso do NEXUS Original e ficam na memória até encerrar o motor. O Qwen entra em repouso após 600 segundos sem uso. A nova pergunta recarrega os arquivos locais. Para alterar o intervalo, defina `$env:NEXUS_IDLE_SECONDS=60` no PowerShell antes de iniciar. Use -1 para desativar ou pelo menos 30 segundos para ativar. Não há mudança no arquivo de paginação do Windows.
+
+Backups e temporários dos serviços iniciados pelo start.ps1 usam .nexus-local na raiz do projeto, em D: nesta instalação. A tela /admin mostra a RAM livre e a VRAM total em uso no PC ao atualizar. Guarde backups também em outro dispositivo.
+
+### Medição local no Windows
+
+Comparação de uma execução por versão após reiniciar. Mesmo perfil Nexus 0.7 em CUDA, pergunta de aritmética idêntica, quatro servidores das portas 3000, 8002, 8003 e 8010 e seus filhos. Com psutil em Python 3.12, na raiz, execute `py -3.12 infra/measure.py --query`, espere 70 segundos, execute `py -3.12 infra/measure.py` e repita com `--query`. Para reproduzir o ensaio use intervalo de 60 segundos na 0.7.1. A saída mostra mediana de cinco leituras em MiB, primeiro o conjunto residente somado (RSS, pode contar páginas compartilhadas duas vezes), depois a memória privada comprometida. Exclui navegador, launcher e rotina de backup. A VRAM vem do nvidia-smi e inclui todo o PC.
+
+| Medição | 0.7 | 0.7.1 |
+|---|---:|---:|
+| RAM logo após a primeira resposta | 2777,9 MiB | 3646,1 MiB |
+| RAM após pausa | 2751,0 MiB | 433,4 MiB |
+| Memória privada comprometida após pausa | 6214,5 MiB | 762,9 MiB |
+| VRAM após pausa | 3227 MiB | 81 MiB |
+| Tempo até o primeiro trecho depois da pausa | 0,48 s | 85,23 s |
+| RAM após nova resposta | 2723,9 MiB | 3652,6 MiB |
+
+A queda em repouso foi de 2317,6 MiB. Durante o uso, a RAM residente total aumentou nesse ensaio. O conjunto residente do servidor Python caiu de 529,3 para 28,1 MiB logo após a primeira resposta. Os resultados variam com a paginação, os demais programas e o cache do Windows. Não houve uso do modelo experimental durante a medição.
+
+Testes da 0.7.1 com intervalo padrão de 600 segundos: compilação, lint, suíte web, teste real com NEXUS_TEST_PHOTO=1, 17 testes Python e restauração de backup. A foto foi reconhecida de forma geral, mas o modelo inventou o nome na placa. O ciclo completo de repouso e retorno foi medido com o intervalo reduzido de 60 segundos. O código de medição pode ser copiado para uma pasta infra da versão anterior para comparar.
+
+## NexusAI 0.7
 
 Escolha **Nexus 0.7** em uma nova conversa. Clique em **Imagem** ou cole uma captura com **Ctrl+V** no campo da pergunta. Confira a prévia antes de enviar. Para ler letras pequenas, recorte a região de interesse.
 
@@ -64,11 +87,11 @@ Na raiz, com a .venv de [mini_llm_scratch](mini_llm_scratch/) instalada, rode `.
 
 ## Recuperação local
 
-O start.ps1 com o banco padrão cria uma cópia na abertura e outra a cada 24 horas de execução contínua. As últimas 14 ficam em %LOCALAPPDATA%\NexusAI\backups. Cada SQLite é consistente individualmente. O ZIP inclui nexusai.db, aethercore.db se presente e o checkpoint próprio. O ZIP contém dados privados sem criptografia. Guarde também uma cópia protegida em outro dispositivo. Não publique o ZIP.
+O start.ps1 com o banco padrão cria uma cópia na abertura e outra a cada 24 horas de execução contínua. As últimas 14 ficam em `.nexus-local\backups` na raiz do projeto. Cada SQLite é consistente individualmente. O ZIP inclui nexusai.db, aethercore.db se presente e o checkpoint próprio. O ZIP contém dados privados sem criptografia. Guarde também uma cópia protegida em outro dispositivo. Não publique o ZIP.
 
 ```powershell
 py -3.12 infra/backup.py
-$zip = Get-ChildItem "$env:LOCALAPPDATA\NexusAI\backups\nexus-*.zip" | Sort-Object Name -Descending | Select-Object -First 1
+$zip = Get-ChildItem ".\.nexus-local\backups\nexus-*.zip" | Sort-Object Name -Descending | Select-Object -First 1
 py -3.12 infra/backup.py --restore $zip.FullName .\recuperado
 py -3.12 -m unittest infra.test_backup
 ```

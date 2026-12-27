@@ -83,7 +83,7 @@ try {
   }
   assert(models.includes("nexus-0.4.1") === openEnabled, "Política da 0.4.1 incorreta");
   assert(models.includes("nexus-0.4") === openEnabled, "Política da 0.4 incorreta");
-  console.log("Visão 0.7:", models.includes("nexus-0.7"));
+  assert(models.includes("nexus-0.7.1") === models.includes("nexus-0.7"), "Versões visuais inconsistentes");
   assert(models.includes("nexus-0.6") === openEnabled, "Política da 0.6 incorreta");
   assert(models.includes("nexus-0.5") === openEnabled, "Política da 0.5 incorreta");
   if (openEnabled) {
@@ -104,7 +104,7 @@ try {
     if (testPhoto) {
       const { execFileSync } = await import("node:child_process");
       const jpeg = execFileSync("py", ["-3.12","-c","from pathlib import Path;from matplotlib import get_data_path;import sys;sys.stdout.buffer.write(Path(get_data_path(),'sample_data','grace_hopper.jpg').read_bytes())"]);
-      const model = "nexus-0.7";
+      const model = "nexus-0.7.1";
       const {chat} = await (await post("/api/chats",{model})).json();
       const reply = await post("/api/chat",{model,chatId:chat.id,content:"Descreva a roupa da pessoa na foto em uma frase.",image:"data:image/jpeg;base64,"+jpeg.toString("base64"),requestId:crypto.randomUUID()});
       const raw = await reply.text();
