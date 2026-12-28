@@ -1,5 +1,5 @@
 // Só comandos diretos. Perguntas sobre geração continuam no chat.
-export function imageRequest(message: string) {
+export function imageRequest(message: string, fastImages = false) {
   const text = message.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
     .replace(/^(?:(?:oi|ola|hey|chat|nexus(?: ai)?|por favor|pfvr|pfv)[,!:\s]+)+/, "")
     .replace(/^(?:voce |vc |tu )?(?:pode|poderia|consegue|quero que (?:voce|vc)|preciso que (?:voce|vc))\s+/, "")
@@ -11,5 +11,6 @@ export function imageRequest(message: string) {
     : /\b(?:horizontal|panoramic[ao]|formato paisagem|wallpaper|papel de parede|16:9)\b/.test(text) ? "landscape" : "square";
   const style = /\bpixel[ -]?art\b/.test(text) ? "pixel" : /\bguache\b/.test(text) ? "gouache"
     : /\bcinema(?:tografic[ao])?\b/.test(text) ? "cinema" : /\b(?:foto|fotografia|fotorrealista)\b/.test(text) ? "photo" : "natural";
-  return {format, style, steps: 4};
+  const detailed = /\b(?:alta qualidade|qualidade maxima|mais detalhes|bem detalhad[ao]|ultra detalhad[ao]|4 passos|quatro passos)\b/.test(text);
+  return {format, style, steps: fastImages && !detailed ? 2 : 4};
 }

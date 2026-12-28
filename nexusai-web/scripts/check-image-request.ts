@@ -24,3 +24,9 @@ const chat = [
 ];
 for (const text of chat) assert.equal(imageRequest(text), null, text);
 console.log("OK", cases.length, "pedidos de imagem e", chat.length, "pedidos de texto.");
+
+for (const [text] of cases) assert.equal(imageRequest(text, true)?.steps, 2);
+for (const text of chat) assert.equal(imageRequest(text, true), null);
+for (const request of ["alta qualidade", "quatro passos", "qualidade máxima"])
+  assert.equal(imageRequest("Desenhe um pássaro em " + request, true)?.steps, 4);
+console.log("OK 0.9.1 com dois passos e opção de quatro.");

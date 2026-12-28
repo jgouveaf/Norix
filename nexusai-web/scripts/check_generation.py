@@ -61,6 +61,7 @@ try:
         expect(page.get_by_role("button",name="Criar imagem",exact=True)).to_have_count(0)
         expect(page.get_by_label("Formato")).to_have_count(0)
         field.fill("Crie uma imagem horizontal em guache de um farol vermelho numa ilha rochosa ao pôr do sol")
+        started = time.monotonic()
         print("Renderizando",flush=True)
         with page.expect_response(lambda r:r.url.endswith("/api/images"),timeout=330000) as result:
             field.press("Enter")
@@ -69,7 +70,9 @@ try:
         payload = response.request.post_data_json
         output = response.json()
         assert output["credits"] == 0
-        assert "Guache" in output["message"]["content"] and "4 passos" in output["message"]["content"]
+        assert req.get("/api/chats/"+payload["chatId"]).json()["chat"]["model"] == "nexus-0.9.1"
+        print(f"Tempo no chat: {time.monotonic()-started:.2f} s",flush=True)
+        assert "Guache" in output["message"]["content"] and "2 passos" in output["message"]["content"]
         url = "/api/images?id="+output["message"]["id"]
         link = page.get_by_role("link",name="Baixar PNG")
         expect(link).to_be_visible(timeout=20000)

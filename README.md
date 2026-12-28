@@ -1,4 +1,16 @@
-# NexusAI 0.9
+# NexusAI 0.9.1
+
+A 0.9.1 gera imagens diretamente na conversa com dois passos por padrão. Para pedir quatro passos, escreva “Crie uma imagem de um farol em alta qualidade”. A composição pode mudar e quatro passos não garantem maior qualidade. A 0.9 continua disponível com quatro passos por padrão.
+
+Teste local na GTX 1660 Ti, com o servidor de texto desligado. O script mede o processo completo do SD-Turbo até o PNG, sem tradução ou navegador. Mesma cena em inglês, 640 × 384, semente 901. As quatro execuções em ordem alternada levaram 125,50 s (4), 98,07 s (2), 117,90 s (2) e 141,05 s (4). Médias de 133,28 e 107,99 s, redução de 19% nesta amostra pequena. A verificação de arquivo, dimensões e variação de tons não mede fidelidade à descrição.
+
+Em nexusai-web, use `node --import tsx scripts/check-image-request.ts` para testar o reconhecimento e `D:/NEXUS-runtime/image-venv/Scripts/python.exe scripts/bench_image.py` para repetir a medição. O teste de navegador `py -3.12 -X utf8 scripts/check_generation.py` requer o servidor local ativo e mede também o tempo desde o envio até a resposta.
+
+No Chromium, a 0.9.1 levou 135,05 s do envio à resposta para o pedido de farol em guache, com outros testes concorrentes no início. O PNG de 640 × 384 passou em download, reabertura, isolamento entre contas e exclusão. Não há comparação cronometrada entre versões no navegador. Passaram também build, lint, reconhecimento, 17 testes do motor, 7 do laboratório, npm test e npm run test:real.
+
+O [laboratório 0.9.1](mini_llm_scratch/README.md) mantém os pesos próprios separados. Os resultados variaram conforme a frase e o chat continua usando o Qwen3.5 4B local.
+
+## NexusAI 0.9
 
 **Imagens no chat da 0.9** — Escreva “Crie uma imagem de um farol vermelho” ou “Desenhe um gato astronauta” e pressione Enter. O padrão é quadrado, com quatro passos e semente aleatória. Para orientar a composição, inclua termos como “horizontal”, “vertical”, “guache” ou “pixel art”. A imagem aparece no histórico com opção de baixar o PNG.
 

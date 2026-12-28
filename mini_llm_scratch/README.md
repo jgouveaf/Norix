@@ -73,3 +73,30 @@ if ($LASTEXITCODE -eq 0) { & $p -m src.lab09 compare }
 Em CPU, o pré-treino levou 31,35 s e o ajuste 14,28 s, sem contar a inicialização dos processos. O SFT dividiu 162 exemplos em 114 de treino, 24 de validação e 24 de teste. O melhor passo por validação foi 180. A perda no teste do ajuste caiu de 5,1465 para 0,0164. Os melhores pesos estão em outputs/lab09/base/best e outputs/lab09/sft/best, fora do Git.
 
 A prova adicional contém 36 strings inéditas de 1 a 9 caracteres com quatro exemplos por comprimento. O modelo prevê um único caractere com top-k 1. Em “Quanto vale len('...')?” a base acertou 0/36 e o ajuste 36/36. Usando “Qual o valor de len('...')?” com as mesmas strings, o ajuste acertou 4/36, equivalente a sempre escolher um dígito fixo. O arquivo outputs/lab09/comparacao.json guarda as saídas. Isso é compatível com aprender posições, sem demonstrar domínio de Python. O próximo experimento deve variar a posição da expressão e reservar famílias inteiras de perguntas inéditas.
+
+## Laboratório 0.9.1
+
+O ajuste parte de outputs/lab09/base/best. Preserve a pasta da versão anterior ou reproduza o experimento 0.9 primeiro. Em uma pasta sem outputs/lab091, execute no PowerShell a partir de mini_llm_scratch. Para avaliar pesos já existentes, use apenas compare e pytest.
+
+~~~powershell
+$p=".\.venv\Scripts\python.exe"
+$env:OMP_NUM_THREADS="2"
+& $p -m src.lab091 prepare
+if ($LASTEXITCODE -eq 0) { & $p -m src.sft --model-dir outputs/lab09/base/best --examples outputs/lab091/ajuste.jsonl --output outputs/lab091/sft --device cpu --steps 180 --batch-size 16 --learning-rate 0.001 --eval-every 30 }
+if ($LASTEXITCODE -eq 0) { & $p -m src.lab091 compare }
+if ($LASTEXITCODE -eq 0) { & $p -m pytest -q }
+~~~
+
+A única mudança no conjunto de ajuste foi a formulação das perguntas, sorteada entre 12 alternativas com semente 901. Foram mantidos os textos de entrada da função len, a divisão de 114/24/24, os 180 passos e a arquitetura. O ajuste levou 13,42 segundos em CPU. O passo 60 foi escolhido pela perda de validação de 2,2156. Perda no teste interno de 2,0676. A perda com textos diferentes não é comparável diretamente à da versão 0.9.
+
+A prova comum usa as mesmas 36 strings nas cinco formas, com saída de um dígito e top-k 1. Confira outputs/lab091/comparacao.json e outputs/lab091/sft/best.
+
+| Início | 0.9 | 0.9.1 |
+|---|---:|---:|
+| Quanto vale | 36 | 15 |
+| Qual o valor de | 4 | 14 |
+| Quanto retorna | 0 | 0 |
+| O que resulta de | 4 | 0 |
+| Determine | 0 | 20 |
+
+A regressão no formato original impede promover o novo ajuste. Um controle adicional escrito depois da prova converte consultas simples reconhecidas em “Quanto vale len('...')?” e usa os pesos da 0.9. Acertou 36/36 em cada formulação por construção. A regra só aceita expressões isoladas com uma a nove letras minúsculas ASCII entre aspas simples. Não executa código. Esse controle verifica o efeito do formato e não comprova generalização. Próxima avaliação sugerida com strings e famílias de perguntas novas, mantidas fora de qualquer ajuste.
