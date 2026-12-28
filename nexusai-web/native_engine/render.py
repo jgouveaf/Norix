@@ -1,13 +1,13 @@
-"""Geração local em processo curto. Entrada UTF-8, saída PNG binária."""
+"""Renderização local avulsa ou persistente por pipes privados."""
+import io
+import struct
 import os
 import json
 import sys
 from pathlib import Path
 
 
-def main():
-    os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
-    job = json.load(sys.stdin.buffer)
+def generate(job, pipe):
     prompt = job["prompt"].strip()
     width, height = job["width"], job["height"]
     steps, seed = job["steps"], job["seed"]
@@ -16,6 +16,23 @@ def main():
     if not 0 <= seed <= 2147483647 or not 1 <= len(prompt) <= 600:
         raise ValueError("Descrição inválida")
     import torch
+    if pipe is None:
+        pipe = load_pipeline(torch)
+    elif torch.cuda.mem_get_info()[0] < 512 * 1024**2:
+        sys.exit(42)
+    with torch.inference_mode():
+        result = pipe(prompt, height=height, width=width, guidance_scale=0.0,
+                      num_inference_steps=steps, generator=torch.Generator().manual_seed(seed))
+    image = result.images[0]
+    if image.convert("L").getextrema()[1] < 2:
+        raise RuntimeError("Falha na decodificação")
+    buf = io.BytesIO()
+    image.save(buf, format="PNG")
+    torch.cuda.empty_cache()
+    return pipe, buf.getvalue()
+
+
+def load_pipeline(torch):
     from diffusers import StableDiffusionPipeline
     folder = Path(sys.argv[1])
     if not torch.cuda.is_available():
@@ -36,14 +53,23 @@ def main():
         pipe.enable_sequential_cpu_offload()
     else:
         pipe.to("cuda")
-    with torch.inference_mode():
-        result = pipe(prompt, height=height, width=width, guidance_scale=0.0,
-                      num_inference_steps=steps, generator=torch.Generator().manual_seed(seed))
-    image = result.images[0]
-    if image.convert("L").getextrema()[1] < 2:
-        raise RuntimeError("Falha na decodificação")
-    image.save(sys.stdout.buffer, format="PNG")
+    return pipe
+
+
+def serve(source, target):
+    pipe = None
+    for line in source:
+        pipe, png = generate(json.loads(line), pipe)
+        target.write(struct.pack(">I", len(png)))
+        target.write(png)
+        target.flush()
+        del line, png
 
 
 if __name__ == "__main__":
-    main()
+    os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
+    if sys.argv[2:] == ["--worker"]:
+        serve(sys.stdin.buffer, sys.stdout.buffer)
+    else:
+        _, data = generate(json.load(sys.stdin.buffer), None)
+        sys.stdout.buffer.write(data)

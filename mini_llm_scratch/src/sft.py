@@ -92,6 +92,9 @@ def train(args: argparse.Namespace) -> dict:
     sets = {"validation": [examples[index] for index in order[:validation_count]],
             "test": [examples[index] for index in order[validation_count:validation_count + test_count]],
             "train": [examples[index] for index in order[validation_count + test_count:]]}
+    if getattr(args, "augment_len", False):
+        from src.lab092 import augment
+        sets["train"] = augment(sets["train"], tokenizer, model.config.context)
     output.mkdir(parents=True)
     (output / "split.json").write_text(json.dumps({"seed": args.seed,
         "validation": order[:validation_count],
@@ -152,6 +155,7 @@ def main() -> None:
     command.add_argument("--examples", type=Path, required=True)
     command.add_argument("--output", type=Path, required=True)
     command.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    command.add_argument("--augment-len", action="store_true", help="Varia apenas enunciados de treino do laboratório len 0.9.2")
     command.add_argument("--quick", action="store_true")
     command.add_argument("--steps", type=int, default=100)
     command.add_argument("--eval-every", type=int, default=20)

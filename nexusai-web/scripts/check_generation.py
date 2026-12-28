@@ -70,7 +70,7 @@ try:
         payload = response.request.post_data_json
         output = response.json()
         assert output["credits"] == 0
-        assert req.get("/api/chats/"+payload["chatId"]).json()["chat"]["model"] == "nexus-0.9.1"
+        assert req.get("/api/chats/"+payload["chatId"]).json()["chat"]["model"] == "nexus-0.9.2"
         print(f"Tempo no chat: {time.monotonic()-started:.2f} s",flush=True)
         assert "Guache" in output["message"]["content"] and "2 passos" in output["message"]["content"]
         url = "/api/images?id="+output["message"]["id"]
@@ -88,9 +88,23 @@ try:
         if os.environ.get("NEXUS_TEST_OUTPUT"):
             Path(os.environ["NEXUS_TEST_OUTPUT"]).write_bytes(raw)
         print("PNG",len(raw),image.size,flush=True)
+        assert response.headers["x-nexus-renderer"] == "cold"
+        second = "Crie uma imagem horizontal em guache de uma cabana azul na neve"
+        field.fill(second)
+        started = time.monotonic()
+        with page.expect_response(lambda r:r.url.endswith("/api/images"),timeout=360000) as result:
+            field.press("Enter")
+        again = result.value
+        assert again.ok, again.text()
+        assert again.headers["x-nexus-renderer"] == "warm"
+        print(f"Reuso no chat: {time.monotonic()-started:.2f} s",flush=True)
+        url2 = "/api/images?id="+again.json()["message"]["id"]
+        raw2 = req.get(url2).body()
+        assert raw2 != raw and Image.open(io.BytesIO(raw2)).size == (640,384)
+        expect(link).to_have_count(2)
         page.reload()
         page.get_by_text("Crie uma imagem horizontal",exact=False).first.click(timeout=20000)
-        expect(link).to_be_visible(timeout=20000)
+        expect(link).to_have_count(2,timeout=20000)
         other = browser.new_context(base_url=base).request
         assert other.get(url).status == 401
         account["email"] = f"{uuid.uuid4()}@local.test"

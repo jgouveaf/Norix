@@ -1,4 +1,27 @@
-# NexusAI 0.9.1
+# NexusAI 0.9.2
+
+A primeira imagem abre o SD-Turbo. Cada geração concluída mantém o mesmo processo disponível por mais três minutos. Nesse intervalo ele ocupa memória e recebe apenas um pedido por vez. Ao ficar ocioso, o processo encerra e a próxima imagem volta a ter o custo de inicialização. A otimização do servidor vale para todas as versões com imagens. Não há nova porta ou mudança no banco. O modelo de texto do chat continua sendo Qwen3.5 4B local.
+
+A comunicação usa pipes privados. O servidor rejeita outro pedido simultâneo, limita cada renderização a 300 segundos e descarta o processo em caso de falha ou cancelamento comunicado pelo cliente. O comando avulso de renderização continua disponível. O cabeçalho X-Nexus-Renderer indica cold ou warm.
+
+No Chromium com a GTX 1660 Ti, a primeira cena levou 77,80 s e a segunda 10,61 s. Eram pedidos diferentes em português, ambos em guache, 640 × 384 e dois passos. A segunda resposta confirmou reutilização. É uma observação de dois pedidos, sem garantia de tempo. O teste conferiu PNGs distintos, download, reabertura do histórico, isolamento, saldo zero e exclusão. A expiração foi testada com um processo simulado e intervalo reduzido.
+
+A partir de nexusai-web use `npm.cmd run build` e `.\start.ps1`. Para repetir os testes em outro PowerShell, com o servidor iniciado, execute na mesma pasta:
+
+~~~powershell
+npm.cmd run typecheck
+npm.cmd run lint
+node --import tsx scripts/check-worker.ts
+node --import tsx scripts/check-image-request.ts
+py -3.12 -m unittest discover -s native_engine -p "test_*.py"
+py -3.12 -X utf8 scripts/check_generation.py
+npm.cmd test
+npm.cmd run test:real
+~~~
+
+No [laboratório próprio](mini_llm_scratch/README.md) a variante 0.9.2 acertou 15 de 144 perguntas novas de contagem. O ajuste segue experimental e não substituiu o chat.
+
+## NexusAI 0.9.1
 
 A 0.9.1 gera imagens diretamente na conversa com dois passos por padrão. Para pedir quatro passos, escreva “Crie uma imagem de um farol em alta qualidade”. A composição pode mudar e quatro passos não garantem maior qualidade. A 0.9 continua disponível com quatro passos por padrão.
 

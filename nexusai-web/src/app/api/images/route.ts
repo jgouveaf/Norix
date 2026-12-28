@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { formats, styles } from "@/lib/image-options";
-import { spawn } from "node:child_process";
+import { ImageWorker } from "@/lib/image-worker";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -22,32 +22,7 @@ const body = z.object({
 const fail = (error: string, status: number) => Response.json({error}, {status});
 let running = false;
 
-function render(python: string, folder: string, prompt: string, signal: AbortSignal) {
-  return new Promise<Buffer>((resolve, reject) => {
-    const child = spawn(python, ["-X","utf8","-m","native_engine.render",folder], {
-      windowsHide:true, timeout:300000, stdio:["pipe","pipe","pipe"],
-      env:{...process.env, PYTHONUTF8:"1", HF_HUB_OFFLINE:"1"}
-    });
-    const chunks: Buffer[] = [];
-    let size = 0;
-    const cancel = () => child.kill();
-    signal.addEventListener("abort", cancel, {once:true});
-    child.on("error",reject);
-    child.stdin.on("error", cancel);
-    child.stdout.on("data", (chunk:Buffer) => {
-      if ((size += chunk.length) > 1500000) cancel();
-      else chunks.push(chunk);
-    });
-    child.stderr.resume();
-    child.on("close",code=>{
-      signal.removeEventListener("abort", cancel);
-      if (code === 0 && size && !signal.aborted) resolve(Buffer.concat(chunks));
-      else reject(new Error(code === 42 ? "VRAM" : "RENDER"));
-    });
-    if (signal.aborted) cancel();
-    else child.stdin.end(prompt, "utf8");
-  });
-}
+const worker = new ImageWorker();
 
 // O SD-Turbo entende melhor inglês. Preserve o pedido original no histórico.
 async function describe(model: string, prompt: string, signal: AbortSignal) {
@@ -93,7 +68,7 @@ export async function POST(request: Request) {
     if (releases.some(r => r.id === chat.model && r.autoImage))
       job.prompt = styles[style].prefix + await describe(chat.model, prompt, request.signal);
     request.signal.throwIfAborted();
-    const raw = await render(python,folder,JSON.stringify(job),request.signal);
+    const {raw, reused} = await worker.run(python,folder,JSON.stringify(job),request.signal);
     const decoder = sharp(raw,{limitInputPixels:512*512});
     const info = await decoder.metadata();
     if (info.format !== "png" || info.width !== width || info.height !== height) throw new Error("PNG");
@@ -108,8 +83,9 @@ export async function POST(request: Request) {
       const {credits} = await tx.user.findUniqueOrThrow({where:{id:user.id},select:{credits:true}});
       return {message:{...message,generated:{messageId:message.id}},credits};
     });
-    return Response.json(result);
+    return Response.json(result, {headers:{"X-Nexus-Renderer": reused ? "warm" : "cold"}});
   } catch (err) {
+    worker.stop();
     if (err instanceof Error && err.message==="VRAM") return fail("Pouca memória de vídeo. Aguarde o repouso do modelo de texto.",503);
     return fail("Não foi possível criar a imagem localmente. Confira o modelo e a GPU.",503);
   } finally { running = false; }

@@ -100,3 +100,29 @@ A prova comum usa as mesmas 36 strings nas cinco formas, com saída de um dígit
 | Determine | 0 | 20 |
 
 A regressão no formato original impede promover o novo ajuste. Um controle adicional escrito depois da prova converte consultas simples reconhecidas em “Quanto vale len('...')?” e usa os pesos da 0.9. Acertou 36/36 em cada formulação por construção. A regra só aceita expressões isoladas com uma a nove letras minúsculas ASCII entre aspas simples. Não executa código. Esse controle verifica o efeito do formato e não comprova generalização. Próxima avaliação sugerida com strings e famílias de perguntas novas, mantidas fora de qualquer ajuste.
+
+## Laboratório 0.9.2
+
+Use os arquivos de 0.9 e 0.9.1 já existentes. O ajuste começa novamente em lab09/base/best e conserva arquitetura, vocabulário, 180 passos, lote e taxa da 0.9.1. A opção --augment-len expande apenas os 114 exemplos de treino em 12 formas cada depois da divisão. Validação e teste mantêm os mesmos 24 itens cada. Uma execução nova exige uma pasta de saída livre. Para reavaliar, rode apenas src.lab092 e pytest na pasta mini_llm_scratch.
+
+~~~powershell
+$p=".\.venv\Scripts\python.exe"
+$env:OMP_NUM_THREADS="2"
+& $p -m src.sft --model-dir outputs/lab09/base/best --examples outputs/lab091/ajuste.jsonl --output outputs/lab092/sft --device cpu --steps 180 --batch-size 16 --learning-rate 0.001 --eval-every 30 --augment-len
+if ($LASTEXITCODE -eq 0) { & $p -m src.lab092 }
+& $p -m pytest -q
+~~~
+
+Em CPU, o ajuste levou 29,51 segundos. Melhor passo por validação 180, perda 1,3553. Perda interna no teste 0,9331 contra 2,0676 na 0.9.1. Pesos em outputs/lab092/sft/best e previsões em outputs/lab092/comparacao.json. Ambos ficam no computador.
+
+Prova adicional sem normalização, com 36 strings de uma a nove letras inéditas e quatro novas formulações, total de 144 perguntas correlacionadas. Previsão de um dígito com top-k 1.
+
+| Pergunta | 0.9 | 0.9.1 | 0.9.2 |
+|---|---:|---:|---:|
+| Descubra | 4 | 0 | 1 |
+| Diga o resultado de | 12 | 1 | 1 |
+| Qual seria | 0 | 0 | 5 |
+| Me mostre quanto vale | 0 | 4 | 8 |
+| Total | 16 | 5 | 15 |
+
+Na prova antiga de cinco formulações, foram 44, 49 e 47 acertos em 180, respectivamente. A nova versão ainda fica abaixo da referência de sempre responder um dígito fixo na prova nova (16/144). A perda menor não justifica trocar o modelo ativo. A próxima experiência deve testar se o modelo consegue separar a posição do texto da operação de contar.
