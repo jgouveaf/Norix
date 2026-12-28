@@ -126,3 +126,29 @@ Prova adicional sem normalização, com 36 strings de uma a nove letras inédita
 | Total | 16 | 5 | 15 |
 
 Na prova antiga de cinco formulações, foram 44, 49 e 47 acertos em 180, respectivamente. A nova versão ainda fica abaixo da referência de sempre responder um dígito fixo na prova nova (16/144). A perda menor não justifica trocar o modelo ativo. A próxima experiência deve testar se o modelo consegue separar a posição do texto da operação de contar.
+
+## Laboratório 0.9.3 — Nexus Escola
+
+O objetivo é aprender a distinguir 12 tipos de exercício e uma classe fora do escopo. Uma nova rede EmbeddingBag de 32 dimensões com camada linear aprende palavras, trigramas e sinais a partir das perguntas locais. Pesos aleatórios, semente 903, CPU, 60 épocas. O vocabulário vem apenas do treino. Os rótulos são tipos de tarefa. As respostas vêm de regras e operações em school.py, incluindo um léxico com as palavras avaliadas. Não há treino de geração de texto nem chamadas ao Qwen. Nenhuma conversa pessoal foi usada.
+
+No PowerShell, dentro de mini_llm_scratch com o ambiente já instalado:
+
+~~~powershell
+.\.venv\Scripts\python.exe -X utf8 -m src.lab093 train
+.\.venv\Scripts\python.exe -X utf8 -m src.lab093 evaluate
+.\.venv\Scripts\python.exe -m pytest -q
+~~~
+
+A pasta outputs/lab093b é exclusiva. Para usar pesos já treinados pule o primeiro comando. Os arquivos best.pt, vocab.json, report.json e extra.json ficam fora do Git. A carga do modelo no servidor é sob demanda e fica em memória. Reinicie o motor se substituir pesos.
+
+584 perguntas de treino e 50 de validação. A primeira tentativa acertou 16/64 respostas de matemática. Após inspecionar esses erros, passei a indicar a presença de números e dar mais peso aos operadores. A segunda rede foi selecionada pela perda de validação, 0,1922 na época 4. O conjunto de 200 itens abaixo é uma regressão reutilizada, sem independência para estimar qualidade geral. Cada enunciado foi gerado por padrões, com palavras e estruturas repetidas.
+
+| Área | Intenção correta | Resposta esperada |
+|---|---:|---:|
+| Singular e plural | 32/32 | 32/32 |
+| Pessoa, local e horário | 48/48 | 42/48 |
+| Matemática | 64/64 | 64/64 |
+| Python | 48/48 | 48/48 |
+| Outros pedidos | 5/8 | 8/8 recusados |
+
+Seis respostas de lugar ficaram abaixo do limiar 0,65. A confiança da rede não é uma probabilidade calibrada. Em um controle separado de 40 contas definido antes do segundo treino, o sistema acertou 40/40. O controle cobre quatro formatos com dez variações numéricas cada. As métricas não são comparáveis à tarefa anterior de prever um dígito. A próxima avaliação deve incluir perguntas livres de pessoas, casos ambíguos e operações não suportadas.

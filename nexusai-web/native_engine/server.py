@@ -1,5 +1,6 @@
 """Servidor HTTP loopback para inferência da NEXUS, sem Ollama ou API externa."""
 import argparse
+import sys
 import hmac
 import json
 import os
@@ -9,6 +10,20 @@ from pathlib import Path
 from native_engine.code_analysis import MODEL_ID as CODE_MODEL_ID, analyze, chat_report
 from native_engine.generator import DEFAULT_CHECKPOINT, MODEL_ID, NativeGenerator
 from native_engine.open_model import RELEASES, vision_available, available as open_available, deltas as open_deltas, open_stream
+
+
+SCHOOL_ID = "nexus-escola-0.9.3"
+LAB = Path(__file__).resolve().parents[2] / "mini_llm_scratch"
+sys.path.append(str(LAB.parent))
+
+
+def school_ready():
+    return all((LAB / "outputs/lab093b" / file).is_file() for file in ("vocab.json", "best.pt"))
+
+
+def school_answer(prompt):
+    from mini_llm_scratch.src.school import answer
+    return answer(prompt)
 
 
 def open_model_enabled() -> bool:
@@ -44,6 +59,8 @@ class Handler(BaseHTTPRequestHandler):
                 {"name": MODEL_ID, "label": "NEXUS Original · experimental"},
                 {"name": CODE_MODEL_ID, "label": "Análise estática de Python"},
             ]
+            if school_ready():
+                models.append({"name": SCHOOL_ID, "label": "Nexus Escola 0.9.3"})
             if open_model_enabled() and open_available():
                 vision = vision_available()
                 models.extend({"name": key, "label": "Nexus " + row["version"]}
@@ -66,7 +83,7 @@ class Handler(BaseHTTPRequestHandler):
             messages = request.get("messages")
             prompt = messages[-1]["content"] if isinstance(messages, list) and messages else ""
             model_id = request.get("model")
-            if not isinstance(model_id, str) or model_id not in (MODEL_ID, CODE_MODEL_ID, *RELEASES) or not isinstance(prompt, str):
+            if not isinstance(model_id, str) or model_id not in (MODEL_ID, CODE_MODEL_ID, SCHOOL_ID, *RELEASES) or not isinstance(prompt, str):
                 return self.reply(400, {"error": "Modelo ou texto inválido."})
             if model_id in RELEASES and not open_model_enabled():
                 return self.reply(403, {"error": "Pesos de terceiros desativados neste NexusAI."})
@@ -88,6 +105,13 @@ class Handler(BaseHTTPRequestHandler):
             limit = 12000 if model_id in (CODE_MODEL_ID, *RELEASES) else 2000
             if not prompt.strip() or len(prompt) > limit or max_tokens < 1:
                 return self.reply(400, {"error": f"Digite um texto de 1 a {limit} caracteres."})
+            if model_id == SCHOOL_ID:
+                if len(prompt) > 240:
+                    return self.reply(400, {"error": "Use até 240 caracteres."})
+                try:
+                    report = school_answer(prompt)
+                except Exception:
+                    return self.reply(503, {"error": "Pesos da Escola indisponíveis."})
             if model_id == CODE_MODEL_ID:
                 report = analyze(prompt)
             if model_id in RELEASES:
@@ -113,7 +137,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.close_connection = True
         try:
-            chunks = ((report,) if model_id == CODE_MODEL_ID else
+            chunks = ((report,) if model_id in (CODE_MODEL_ID, SCHOOL_ID) else
                       open_deltas(open_response) if model_id in RELEASES else
                       self.generator.stream(prompt, max_tokens))
             for delta in chunks:

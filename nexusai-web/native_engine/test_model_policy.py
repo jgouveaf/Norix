@@ -31,7 +31,12 @@ class OwnWeightsPolicyTests(unittest.TestCase):
                     patch("native_engine.server.open_stream") as external:
                 with urlopen(Request(base + "/api/tags", headers=headers)) as response:
                     names = [item["name"] for item in json.load(response)["models"]]
-                self.assertEqual(names, ["nexus-original-v1", "nexus-code-static-v1"])
+                self.assertEqual([n for n in names if n != "nexus-escola-0.9.3"], ["nexus-original-v1", "nexus-code-static-v1"])
+                with patch("native_engine.server.school_answer", return_value="42") as local:
+                    data = {"model":"nexus-escola-0.9.3","messages":[{"role":"user","content":"40 + 2"}]}
+                    with urlopen(Request(base + "/api/chat", data=json.dumps(data).encode(), headers=headers)) as result:
+                        self.assertIn("42", result.read().decode())
+                    local.assert_called_once_with("40 + 2")
                 payload = {"model": "nexus-open-qwen3.5-4b", "messages": [{"role": "user", "content": "oi"}]}
                 request = Request(base + "/api/chat", data=json.dumps(payload).encode(), headers=headers)
                 with self.assertRaises(HTTPError) as error:

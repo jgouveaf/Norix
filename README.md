@@ -1,4 +1,12 @@
-# NexusAI 0.9.2
+# NexusAI 0.9.3
+
+Abra http://127.0.0.1:3000 e selecione **Recurso NEXUS → Nexus Escola 0.9.3 · própria**. Há também um atalho em uma conversa nova da 0.9.3. A Escola usa um classificador PyTorch treinado do zero em CPU, seguido por regras locais. Funciona sem Qwen e sem APIs. O chat geral permanece em Qwen3.5 4B. O Transformer experimental anterior permanece separado.
+
+A Escola recebe uma pergunta por vez, com até 240 caracteres. Experimente “Qual o plural de livro?”, “Ana estudou na escola às 9h. Onde foi?”, “18 + 7” ou “len('casa')”. Aceita flexões de um vocabulário curto, extração de pessoa, local ou horário em uma frase, operações entre dois naturais com até seis dígitos e divisão exata, além de len, índice não negativo e upper em literais simples. Não executa programas. Pode errar ou recusar formulações fora desses padrões. O histórico é salvo, sem memória entre os exercícios.
+
+Em outra instalação, siga o [treino do laboratório](mini_llm_scratch/README.md) antes de iniciar o app. Pesos e vocabulário ficam no computador e o seletor só oferece a Escola quando os arquivos estão presentes. Execute em nexusai-web os comandos da seção 0.9.2 e use `py -3.12 -X utf8 scripts/check_school.py` para o teste da Escola com Chromium.
+
+## NexusAI 0.9.2
 
 A primeira imagem abre o SD-Turbo. Cada geração concluída mantém o mesmo processo disponível por mais três minutos. Nesse intervalo ele ocupa memória e recebe apenas um pedido por vez. Ao ficar ocioso, o processo encerra e a próxima imagem volta a ter o custo de inicialização. A otimização do servidor vale para todas as versões com imagens. Não há nova porta ou mudança no banco. O modelo de texto do chat continua sendo Qwen3.5 4B local.
 
