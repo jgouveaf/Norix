@@ -56,24 +56,20 @@ try:
             browser.close()
             raise SystemExit(0)
         page.goto("/")
-        button = page.get_by_role("button",name="Criar imagem",exact=True)
-        button.click(timeout=30000)
-        expect(page.get_by_role("button",name="Pesquisar na web")).to_have_count(0)
         field = page.get_by_label("Pergunta",exact=True)
-        expect(page.get_by_text("Seu saldo")).to_have_count(0)
-        page.get_by_label("Formato").select_option("landscape")
-        page.get_by_label("Estilo").select_option("gouache")
-        page.get_by_label("Semente").fill("801")
-        field.fill("A tiny red lighthouse on a rocky island, deep blue sea at sunset, gouache illustration")
+        expect(field).to_be_enabled(timeout=30000)
+        expect(page.get_by_role("button",name="Criar imagem",exact=True)).to_have_count(0)
+        expect(page.get_by_label("Formato")).to_have_count(0)
+        field.fill("Crie uma imagem horizontal em guache de um farol vermelho numa ilha rochosa ao pôr do sol")
         print("Renderizando",flush=True)
         with page.expect_response(lambda r:r.url.endswith("/api/images"),timeout=330000) as result:
-            page.get_by_label("Gerar imagem",exact=True).click()
+            field.press("Enter")
         response = result.value
         assert response.ok, response.text()
         payload = response.request.post_data_json
         output = response.json()
         assert output["credits"] == 0
-        assert "Semente 801" in output["message"]["content"] and "4 passos" in output["message"]["content"]
+        assert "Guache" in output["message"]["content"] and "4 passos" in output["message"]["content"]
         url = "/api/images?id="+output["message"]["id"]
         link = page.get_by_role("link",name="Baixar PNG")
         expect(link).to_be_visible(timeout=20000)
@@ -90,7 +86,7 @@ try:
             Path(os.environ["NEXUS_TEST_OUTPUT"]).write_bytes(raw)
         print("PNG",len(raw),image.size,flush=True)
         page.reload()
-        page.get_by_text("A tiny red lighthouse",exact=False).first.click(timeout=20000)
+        page.get_by_text("Crie uma imagem horizontal",exact=False).first.click(timeout=20000)
         expect(link).to_be_visible(timeout=20000)
         other = browser.new_context(base_url=base).request
         assert other.get(url).status == 401

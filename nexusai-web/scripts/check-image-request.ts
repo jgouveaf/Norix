@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { imageRequest } from "../src/lib/image-request";
+
+const cases = [
+  ["Crie uma imagem de um gato", "square", "natural"],
+  ["Nexus, desenha um dragão", "square", "natural"],
+  ["Você pode gerar uma foto vertical de um cachorro?", "portrait", "photo"],
+  ["Por favor, faz pra mim uma arte horizontal em guache", "landscape", "gouache"],
+  ["Quero um wallpaper em pixel art", "landscape", "pixel"],
+  ["Gere uma ilustração de um castelo", "square", "natural"],
+  ["Me faça uma imagem em formato retrato", "portrait", "natural"],
+  ["Cria uma imagem de uma paisagem", "square", "natural"],
+  ["Pode desenhar um foguete?", "square", "natural"],
+  ["Crie um pôster cinematográfico", "square", "cinema"],
+];
+for (const [text, format, style] of cases)
+  assert.deepEqual(imageRequest(text), {format, style, steps:4}, text);
+
+const chat = [
+  "Como criar uma imagem?", "Não desenhe nada", "Me explique como gerar imagens",
+  "Crie um código para gerar uma imagem", "Gere uma imagem Docker",
+  "Faça uma imagem em Python", "O que é uma fotografia?", "Desenhe um sistema de dados",
+  "Explique a frase: crie uma imagem de uma casa", "Crie uma função de soma",
+];
+for (const text of chat) assert.equal(imageRequest(text), null, text);
+console.log("OK", cases.length, "pedidos de imagem e", chat.length, "pedidos de texto.");

@@ -1,5 +1,9 @@
 # NexusAI 0.9
 
+**Imagens no chat da 0.9** — Escreva “Crie uma imagem de um farol vermelho” ou “Desenhe um gato astronauta” e pressione Enter. O padrão é quadrado, com quatro passos e semente aleatória. Para orientar a composição, inclua termos como “horizontal”, “vertical”, “guache” ou “pixel art”. A imagem aparece no histórico com opção de baixar o PNG.
+
+O reconhecimento usa regras locais para pedidos diretos em português de até 400 caracteres. Se a frase não for reconhecida, comece com “Crie uma imagem de”. Use o chat comum sem anexos, pesquisa ou revisão. A Nexus tenta traduzir a cena para inglês no computador antes de chamar o SD-Turbo. Se a tradução falhar, usa o texto original. A imagem não usa o contexto de mensagens anteriores. Para testar o reconhecimento, execute `node --import tsx scripts/check-image-request.ts` em nexusai-web.
+
 Na versão 0.9, selecione **Planejar e revisar** para pedidos de texto de até 1.500 caracteres. O Qwen3.5 4B local produz um plano curto e recebe o rascunho e o pedido em uma segunda chamada. Só a resposta final é transmitida e salva com a pergunta original. A revisão é opcional, leva mais tempo e usa o mesmo modelo. Desative o botão para voltar a pesquisar, anexar ou gerar imagens. O catálogo mantém as versões anteriores.
 
 A revisão pode repetir erros. Em um pedido genérico sobre backup, a resposta interpretou uma simulação de cópia como prova de igualdade de conteúdo. A verificação proposta pelo chat precisa ser conferida antes de usar comandos reais. O teste específico para PowerShell verifica os comandos sugeridos e não os executa.

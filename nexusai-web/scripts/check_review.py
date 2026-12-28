@@ -54,7 +54,7 @@ try:
         text = messages[1]["content"]
         assert "rascunho preliminar" not in text.lower()
         toggle.click()
-        expect(page.get_by_role("button", name="Criar imagem")).to_be_visible()
+        expect(field).to_have_attribute("placeholder", "Pergunte ou descreva a imagem que quer criar…")
         print("OK Chromium", text[:180])
         browser.close()
 
