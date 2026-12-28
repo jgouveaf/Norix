@@ -1,14 +1,19 @@
 """Geração local em processo curto. Entrada UTF-8, saída PNG binária."""
 import os
-import secrets
+import json
 import sys
 from pathlib import Path
 
 
 def main():
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
-    prompt = sys.stdin.buffer.read(2048).decode("utf8").strip()
-    if not 1 <= len(prompt) <= 400:
+    job = json.load(sys.stdin.buffer)
+    prompt = job["prompt"].strip()
+    width, height = job["width"], job["height"]
+    steps, seed = job["steps"], job["seed"]
+    if (width, height) not in {(512, 512), (640, 384), (384, 640)} or steps not in (2, 4):
+        raise ValueError("Formato inválido")
+    if not 0 <= seed <= 2147483647 or not 1 <= len(prompt) <= 600:
         raise ValueError("Descrição inválida")
     import torch
     from diffusers import StableDiffusionPipeline
@@ -32,8 +37,8 @@ def main():
     else:
         pipe.to("cuda")
     with torch.inference_mode():
-        result = pipe(prompt, height=512, width=512, guidance_scale=0.0,
-                      num_inference_steps=2, generator=torch.Generator().manual_seed(secrets.randbits(32)))
+        result = pipe(prompt, height=height, width=width, guidance_scale=0.0,
+                      num_inference_steps=steps, generator=torch.Generator().manual_seed(seed))
     image = result.images[0]
     if image.convert("L").getextrema()[1] < 2:
         raise RuntimeError("Falha na decodificação")

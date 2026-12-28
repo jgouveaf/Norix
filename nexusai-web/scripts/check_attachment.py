@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     expect(page.locator("input[type=file][accept*='.pdf']")).to_have_count(0)
     page.get_by_label("Pergunta", exact=True).fill("?")
     page.get_by_label("Enviar pergunta").click()
-    expect(page.get_by_role("alert").filter(has_text="Nenhum crédito")).to_contain_text("Nenhum crédito",timeout=20000)
+    expect(page.get_by_role("alert").filter(has_text="Nenhuma página")).to_contain_text("Nenhuma página",timeout=20000)
     assert req.get("/api/me").json()["credits"] == 100
     search.click()
     expect(page.locator("input[type=file][accept*='.pdf']")).to_have_count(1)
@@ -41,6 +41,6 @@ with sync_playwright() as pw:
     print(links)
     assert any(link.startswith(("https://pt.wikipedia.org/wiki/", "https://pt.wikinews.org/wiki/")) for link in links)
     expect(search).to_have_attribute("aria-pressed", "false")
-    assert req.get("/api/me").json()["credits"] == 99
+    assert req.get("/api/me").json()["credits"] == 100
     browser.close()
     print("OK PDF, prévia, remoção, pesquisa vazia e saldo")

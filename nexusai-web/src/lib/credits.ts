@@ -1,10 +1,8 @@
 import { prisma } from "@/lib/db";
 
-export async function chargeFirstToken(userId: string, chatId: string, content: string, model: string, requestId: string,
+export async function saveFirstToken(userId: string, chatId: string, content: string, model: string, requestId: string,
   memory?: { key: string; content: string } | null) {
   return prisma.$transaction(async tx => {
-    const charged = await tx.user.updateMany({ where: { id: userId, credits: { gt: 0 } }, data: { credits: { decrement: 1 } } });
-    if (charged.count !== 1) throw new Error("Créditos insuficientes.");
     await tx.message.create({ data: { chatId, role: "user", content, requestId } });
     const chat = await tx.chat.findUniqueOrThrow({ where: { id: chatId }, select: { title: true, userId: true } });
     if (chat.userId !== userId) throw new Error("Conversa inválida.");

@@ -1,5 +1,6 @@
 """Servidor isolado e teste completo com Chromium. Requer o motor iniciado."""
 import io
+import sqlite3
 import os
 import subprocess
 import time
@@ -34,18 +35,22 @@ try:
         assert req.post("/api/register",data=account).ok
         csrf = req.get("/api/auth/csrf").json()["csrfToken"]
         req.post("/api/auth/callback/credentials",form={**account,"csrfToken":csrf,"json":"true"})
-        assert "nexus-0.8" in req.get("/api/models").json()["models"]
+        assert "nexus-0.8.1" in req.get("/api/models").json()["models"]
+        with sqlite3.connect(Path("prisma",db)) as conn:
+            conn.execute('UPDATE User SET credits=0 WHERE email=?', (account["email"],))
+        conn.close()
         def chat(model):
             return req.post("/api/chats",data={"model":model}).json()["chat"]["id"]
         old = chat("nexus-0.7.1")
         data = dict(chatId=old,prompt="abacaxi",requestId=str(uuid.uuid4()))
         assert req.post("/api/images",data=data).status == 400
-        data["chatId"] = chat("nexus-0.8")
-        assert req.post("/api/images",data={**data,"prompt":" "}).status == 400
-        assert req.get("/api/me").json()["credits"] == 100
+        data["chatId"] = chat("nexus-0.8.1")
+        for invalid in ({"prompt":" "},{"steps":3},{"format":"invalid"},{"style":"unknown"},{"seed":-1},{"seed":2147483648}):
+            assert req.post("/api/images",data={**data,**invalid}).status == 400
+        assert req.get("/api/me").json()["credits"] == 0
         if os.getenv("NEXUS_TEST_NO_MODEL") == "1":
             assert req.post("/api/images",data=data).status == 503
-            assert req.get("/api/me").json()["credits"] == 100
+            assert req.get("/api/me").json()["credits"] == 0
             assert not req.get("/api/chats/"+data["chatId"]).json()["chat"]["messages"]
             print("OK modelo ausente sem cobrança nem mensagens")
             browser.close()
@@ -55,6 +60,10 @@ try:
         button.click(timeout=30000)
         expect(page.get_by_role("button",name="Pesquisar na web")).to_have_count(0)
         field = page.get_by_label("Pergunta",exact=True)
+        expect(page.get_by_text("Seu saldo")).to_have_count(0)
+        page.get_by_label("Formato").select_option("landscape")
+        page.get_by_label("Estilo").select_option("gouache")
+        page.get_by_label("Semente").fill("801")
         field.fill("A tiny red lighthouse on a rocky island, deep blue sea at sunset, gouache illustration")
         print("Renderizando",flush=True)
         with page.expect_response(lambda r:r.url.endswith("/api/images"),timeout=330000) as result:
@@ -63,18 +72,19 @@ try:
         assert response.ok, response.text()
         payload = response.request.post_data_json
         output = response.json()
-        assert output["credits"] == 99
+        assert output["credits"] == 0
+        assert "Semente 801" in output["message"]["content"] and "4 passos" in output["message"]["content"]
         url = "/api/images?id="+output["message"]["id"]
         link = page.get_by_role("link",name="Baixar PNG")
         expect(link).to_be_visible(timeout=20000)
         assert req.post("/api/images",data=payload).status == 409
-        assert req.get("/api/me").json()["credits"] == 99
+        assert req.get("/api/me").json()["credits"] == 0
         with page.expect_download() as download:
             link.click()
         raw = req.get(url).body()
         assert raw == Path(download.value.path()).read_bytes()
         image = Image.open(io.BytesIO(raw))
-        assert image.format == "PNG" and image.size == (512,512)
+        assert image.format == "PNG" and image.size == (640,384)
         assert sum(count > 0 for count in image.convert("L").histogram()) > 50
         if os.environ.get("NEXUS_TEST_OUTPUT"):
             Path(os.environ["NEXUS_TEST_OUTPUT"]).write_bytes(raw)
@@ -90,9 +100,17 @@ try:
         other.post("/api/auth/callback/credentials",form={**account,"csrfToken":csrf,"json":"true"})
         assert other.get(url).status == 404
         assert other.post("/api/images",data=payload).status == 404
+        if os.getenv("NEXUS_TEST_PORTRAIT"):
+            variant = {**payload,"requestId":str(uuid.uuid4()),"format":"portrait","steps":2,"style":"natural"}
+            extra = req.post("/api/images",data=variant,timeout=330000)
+            assert extra.ok, extra.text()
+            extra_raw = req.get("/api/images?id="+extra.json()["message"]["id"]).body()
+            assert Image.open(io.BytesIO(extra_raw)).size == (384,640)
+            assert req.get("/api/me").json()["credits"] == 0
+            print("OK retrato e dois passos",flush=True)
         assert req.delete("/api/chats/"+payload["chatId"]).ok
         assert req.get(url).status == 404
-        print("OK geração local, download, histórico, cobrança, isolamento e exclusão")
+        print("OK geração local, download, histórico, saldo zero, isolamento e exclusão")
         browser.close()
 finally:
     server.terminate()

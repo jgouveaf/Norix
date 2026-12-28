@@ -1,3 +1,5 @@
+import { randomInt } from "node:crypto";
+import { formats, styles } from "@/lib/image-options";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -8,8 +10,14 @@ import { prisma } from "@/lib/db";
 import { installedModels } from "@/lib/native-engine";
 import releases from "../../../../releases.json";
 
+const formatsKeys = Object.keys(formats) as (keyof typeof formats)[];
+const styleKeys = Object.keys(styles) as (keyof typeof styles)[];
 const body = z.object({
-  chatId: z.string().min(1), requestId: z.uuid(), prompt: z.string().trim().min(1).max(400)
+  chatId: z.string().min(1), requestId: z.uuid(), prompt: z.string().trim().min(1).max(400),
+  format: z.enum(formatsKeys).default("square"),
+  style: z.enum(styleKeys).default("natural"),
+  steps: z.union([z.literal(2), z.literal(4)]).default(2),
+  seed: z.number().int().min(0).max(2147483647).optional()
 }).strict();
 const fail = (error: string, status: number) => Response.json({error}, {status});
 let running = false;
@@ -45,12 +53,17 @@ export async function POST(request: Request) {
   const user = await currentUser();
   if (!user) return fail("Entre na sua conta.",401);
   const parsed = body.safeParse(await request.json().catch(()=>null));
-  if (!parsed.success) return fail("Descreva a imagem em até 400 caracteres.",400);
+  if (!parsed.success) return fail("Confira os ajustes e use até 400 caracteres.",400);
   const {chatId, requestId, prompt} = parsed.data;
   const chat = await prisma.chat.findFirst({where:{id:chatId,userId:user.id}});
   if (!chat) return fail("Conversa não encontrada.",404);
   if (!releases.some(r=>r.id === chat.model && r.generate)) return fail("Use a Nexus 0.8 para criar imagens.",400);
-  if (user.credits < 1) return fail("Créditos esgotados.",402);
+  const {format, style, steps, seed = randomInt(2147483648)} = parsed.data;
+  const studio = releases.some(r=>r.id === chat.model && r.studio);
+  if (!studio && (format !== "square" || style !== "natural" || steps !== 2 || parsed.data.seed !== undefined))
+    return fail("Os ajustes de imagem exigem a Nexus 0.8.1.",400);
+  const { width, height } = formats[format];
+  const job = {width, height, steps, seed, prompt:styles[style].prefix + prompt};
   if (await prisma.message.findUnique({where:{requestId}})) return fail("Pedido já recebido.",409);
   const python = process.env.NEXUS_IMAGE_PYTHON || "D:/NEXUS-runtime/image-venv/Scripts/python.exe";
   const folder = process.env.NEXUS_IMAGE_MODEL || "D:/NEXUS-runtime/image-models/sd-turbo";
@@ -60,28 +73,25 @@ export async function POST(request: Request) {
   running = true;
   try {
     if (!(await installedModels()).includes(chat.model)) return fail("Modelo desativado.",503);
-    const raw = await render(python,folder,prompt,request.signal);
+    const raw = await render(python,folder,JSON.stringify(job),request.signal);
     const decoder = sharp(raw,{limitInputPixels:512*512});
     const info = await decoder.metadata();
-    if (info.format !== "png" || info.width !== 512 || info.height !== 512) throw new Error("PNG");
+    if (info.format !== "png" || info.width !== width || info.height !== height) throw new Error("PNG");
     const png = new Uint8Array(await decoder.png().toBuffer());
     request.signal.throwIfAborted();
     const result = await prisma.$transaction(async tx=>{
-      const updated = await tx.user.updateMany({where:{id:user.id,credits:{gt:0}},data:{credits:{decrement:1}}});
-      if (!updated.count) throw new Error("CREDIT");
       const current = await tx.chat.findFirstOrThrow({where:{id:chatId,userId:user.id,model:chat.model}});
       if (current.title === "Nova conversa") await tx.chat.update({where:{id:chatId},data:{title:prompt.slice(0,60)}});
       const first = await tx.message.create({data:{chatId,requestId,role:"user",content:prompt}});
-      const message = await tx.message.create({data:{chatId,role:"assistant",content:"Imagem gerada localmente · SD-Turbo · 512 × 512",
+      const message = await tx.message.create({data:{chatId,role:"assistant",content:["SD-Turbo", width+" × "+height, styles[style].label, steps+" passos", "Semente "+seed].join(" · "),
         createdAt:new Date(first.createdAt.getTime()+1), generated:{create:{png}}},select:{id:true,role:true,content:true}});
       const {credits} = await tx.user.findUniqueOrThrow({where:{id:user.id},select:{credits:true}});
       return {message:{...message,generated:{messageId:message.id}},credits};
     });
     return Response.json(result);
   } catch (err) {
-    if (err instanceof Error && err.message==="CREDIT") return fail("Saldo insuficiente.",402);
     if (err instanceof Error && err.message==="VRAM") return fail("Pouca memória de vídeo. Aguarde o repouso do modelo de texto.",503);
-    return fail("Não foi possível criar a imagem localmente. Confira o modelo e a GPU. Nenhum crédito cobrado.",503);
+    return fail("Não foi possível criar a imagem localmente. Confira o modelo e a GPU.",503);
   } finally { running = false; }
 }
 

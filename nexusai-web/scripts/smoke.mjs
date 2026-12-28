@@ -56,7 +56,7 @@ try {
   result = await send("sem texto"); assert(result.status === 200 && result.text.includes('"generated":false'), "Stream vazio incorreto");
   response = await api("/api/me"); assert((await response.json()).credits === 100, "Houve cobrança antes do primeiro trecho");
   result = await send("Olá Nexus"); assert(result.status === 200 && result.text.includes('"text":"Olá"') && result.text.includes('"text":" mundo"'), "Streaming de trechos falhou");
-  response = await api("/api/me"); assert((await response.json()).credits === 99, "Primeiro trecho deveria descontar exatamente um crédito");
+  response = await api("/api/me"); assert((await response.json()).credits === 100, "Saldo alterado pelo chat");
   response = await api(`/api/chats/${chat.id}`); const saved = (await response.json()).chat.messages; assert(saved.length === 2 && saved[1].content === "Olá mundo", "Mensagens não foram salvas");
   response = await api("/admin"); assert(response.status === 307, "Painel exposto");
   response = await api("/api/admin/users"); assert(response.status === 403, "Usuário comum acessou administração");
@@ -65,13 +65,13 @@ try {
   await prisma.user.update({ where: { email }, data: { isAdmin: true } });
   response = await api("/admin"); assert(response.ok && (await response.text()).includes("Saúde do Nexus"), "Painel indisponível");
   response = await api("/tasks"); assert(response.status === 200 && (await response.text()).includes("Equipe local"), "Página da equipe não abriu para admin");
-  response = await post("/api/admin/users", { userId: me.id, amount: 5 }); assert(response.status === 200 && (await response.json()).user.credits === 104, "Recarga admin falhou");
-  await prisma.user.update({ where: { email }, data: { credits: 1 } });
+  response = await post("/api/admin/users", { userId: me.id, amount: 5 }); assert(response.status === 405, "Recarga deveria estar desativada");
+  await prisma.user.update({ where: { email }, data: { credits: 0 } });
   const [first, second] = await Promise.all([send("concorrente A"), send("concorrente B")]);
   const charged = [first, second].filter(item => item.text.includes('"type":"meta"')).length;
-  response = await api("/api/me"); assert(charged === 1 && (await response.json()).credits === 0, "Concorrência cobrou mais de uma vez ou deixou saldo negativo");
-  result = await send("sem créditos"); assert(result.status === 402, "Saldo zero deveria bloquear envio");
-  console.log("OK: cadastro/login, isolamento, modelos, histórico paginado, streaming, persistência, cobrança no primeiro trecho, recarga admin e concorrência sem saldo negativo.");
+  response = await api("/api/me"); assert(charged === 2 && (await response.json()).credits === 0, "Concorrência cobrou mais de uma vez ou deixou saldo negativo");
+  result = await send("sem créditos"); assert(result.status === 200 && result.text.includes('"generated":true'), "Saldo zero bloqueou envio");
+  console.log("OK: cadastro/login, isolamento, modelos, histórico paginado, streaming, persistência, saldo preservado, recarga desativada e concorrência com saldo zero.");
 } finally {
   next.kill(); nativeEngine.close(); await prisma.$disconnect();
   await wait(300); for (const suffix of ["", "-journal", "-wal", "-shm"]) { try { unlinkSync(dbPath + suffix); } catch {} }

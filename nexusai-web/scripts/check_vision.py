@@ -80,7 +80,7 @@ try:
         picker.set_input_files(dict(name="foto.jpg",mimeType="image/jpeg",buffer=photo))
         answer = ask("O que aparece nesta foto? Descreva a roupa em uma frase sem identificar a pessoa.")
         assert any(word in answer for word in ("uniforme","militar","farda","marinha","naval","insígnia"))
-        assert req.get("/api/me").json()["credits"] == 98
+        assert req.get("/api/me").json()["credits"] == 100
         assert req.get("/api/memories").json() == []
         print("OK visão, histórico, isolamento, créditos e validações")
         browser.close()

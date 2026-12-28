@@ -24,15 +24,15 @@ def soma(a, b)
 ```
 ~~~~
 
-O primeiro bloco marcado como `python` ou `py` recebe uma verificação de sintaxe e de alguns padrões de erro. As linhas são relativas ao trecho. O diagnóstico aparece antes da resposta gerada e integra a mesma cobrança. Nenhum código enviado é executado. O teste sugerido ainda precisa ser rodado. As versões anteriores mantêm seu comportamento.
+O primeiro bloco marcado como `python` ou `py` recebe uma verificação de sintaxe e de alguns padrões de erro. As linhas são relativas ao trecho. O diagnóstico aparece antes da resposta gerada. Nenhum código enviado é executado. O teste sugerido ainda precisa ser rodado. As versões anteriores mantêm seu comportamento.
 
-No chat, abra **Comparar versões**. A escolha inicia outra conversa e preserva o rascunho. Para comparar respostas, envie a mesma pergunta em cada versão. Cada resposta iniciada custa um crédito. A conversa salva mantém a versão escolhida.
+No chat, abra **Comparar versões**. A escolha inicia outra conversa e preserva o rascunho. Para comparar respostas, envie a mesma pergunta em cada versão. A conversa salva mantém a versão escolhida.
 
 O catálogo `releases.json` está em ordem da mais recente para a mais antiga. Cada atualização do modelo ganha uma entrada com ID permanente. Preserve todas as anteriores, inclusive a 0.1 com o ID histórico. Incremente 0.1, 0.2, …, 0.9, 1.0, 1.1. A versão do aplicativo segue uma numeração independente.
 
 As versões 0.1 e 0.2 compartilham Qwen3.5 4B local. A 0.2 mudou as instruções e reduziu a temperatura de 0,5 para 0,25. O teste real verifica geração e reabertura por versão. Ainda não foi demonstrada superioridade em qualidade. Para uma futura versão com pesos próprios, associe o novo ID ao checkpoint próprio no motor e preserve a rota das versões antigas. Exija avaliação em tarefas inéditas antes da promoção.
 
-Aplicação web local com contas, créditos e histórico. O chat mistura dois modos claramente identificados: **NEXUS Original**, com pesos e tokenizador treinados no projeto, e **Qwen3.5 4B**, com pesos abertos de terceiros executados no computador. O Qwen é o modo padrão para perguntas e código; o modelo próprio continua acessível como gerador experimental. O runtime de agentes em `../aethercore` usa o Qwen local para planejar, criar e revisar tarefas em um sandbox Docker. A inferência não usa APIs de IA na nuvem nem Ollama.
+Aplicação web local com contas e histórico. O chat mistura dois modos claramente identificados: **NEXUS Original**, com pesos e tokenizador treinados no projeto, e **Qwen3.5 4B**, com pesos abertos de terceiros executados no computador. O Qwen é o modo padrão para perguntas e código; o modelo próprio continua acessível como gerador experimental. O runtime de agentes em `../aethercore` usa o Qwen local para planejar, criar e revisar tarefas em um sandbox Docker. A inferência não usa APIs de IA na nuvem nem Ollama.
 
 **Origem dos pesos:** `nexus-original-v1` é um Transformer causal de aproximadamente 5,8 milhões de parâmetros treinado no projeto. Ele continua texto, mas ainda gera repetições e fatos inventados; não é um chatbot confiável. `nexus-open-qwen3.5-4b` usa pesos de Qwen e não foi treinado pela NEXUS. Cada resposta do chat mostra qual modo a produziu. O histórico recente é enviado apenas ao modo aberto.
 
@@ -66,17 +66,17 @@ O banco SQLite fica em `prisma/nexusai.db`. Os pesos ficam em `native_engine/che
 
 ## Uso
 
-1. Cadastre uma conta em `/register`; cada usuário recebe **100 créditos**.
+1. Cadastre uma conta em `/register`.
 2. O recurso padrão **Qwen3.5 4B · aberto local** responde perguntas e ajuda com código. Selecione **Texto próprio · experimental** para testar apenas os pesos treinados pela NEXUS. A troca de recurso abre uma conversa nova.
 3. Selecione **Analisar código Python** para verificar sintaxe e alguns padrões concretos de erro sem executar o código. Essa ferramenta é uma análise estática feita no projeto; não é uma resposta gerada pelo modelo.
-4. Cada resultado iniciado custa **1 crédito**. Se o motor falhar antes de produzir texto, não há cobrança. Se parar depois de produzir texto, a resposta parcial é marcada como interrompida e o crédito permanece debitado.
+4. A cobrança está suspensa em todas as versões. Para gerar imagens, selecione a Nexus 0.8.1 e clique em Criar imagem.
 5. A página **Equipe de agentes** permite enviar uma tarefa, ver eventos por agente e consultar os arquivos criados no sandbox. Ela exige uma conta administradora e o Docker ativo. Para habilitar a primeira conta administradora, cadastre-a e execute localmente:
 
 ```powershell
 npm run admin:promote -- seu@email.com
 ```
 
-Depois, faça login e acesse `/admin` para recarregar créditos. Somente administradores identificados no banco podem usar essa rota.
+Depois, faça login e acesse `/admin` para consultar contas e o estado do sistema.
 
 ## Arquitetura
 
@@ -85,7 +85,7 @@ Depois, faça login e acesse `/admin` para recarregar créditos. Somente adminis
 - `native_engine/open_model.py`: ponte HTTP local para o llama.cpp com mensagens de conversa e streaming SSE. Não acessa serviço externo.
 - `native_engine/code_analysis.py`: análise estática de Python com `ast`; reporta erros de sintaxe e alguns padrões específicos, sem executar código do usuário.
 - `native_engine/server.py`: API HTTP local com token de acesso e streaming NDJSON. Só escuta em `127.0.0.1:8002`.
-- `src/app/api/chat/route.ts`: valida sessão e saldo, encaminha o pedido ao motor local, debita um crédito numa transação no primeiro trecho e salva o resultado. No modo aberto, envia até oito mensagens anteriores da mesma conversa.
+- `src/app/api/chat/route.ts`: valida a sessão, encaminha o pedido ao motor local, salva a pergunta no primeiro trecho e salva o resultado. No modo aberto, envia até oito mensagens anteriores da mesma conversa.
 - `prisma/schema.prisma`: usuários, chats e mensagens em SQLite.
 - `../aethercore`: orquestrador Architect → Builder → QA, memória SQLite e vetorial, ferramentas de arquivos, Docker, Playwright e pesquisa SearXNG opcional. Veja o README dessa pasta para comandos e limites.
 
@@ -103,7 +103,7 @@ npm run test:real
 py -3.12 -m unittest native_engine.test_code_analysis native_engine.test_open_model native_engine.test_model_policy -v
 ```
 
-O teste HTTP usa um motor local simulado para conferir cadastro, login, proteção das rotas, histórico paginado, streaming, cobrança no primeiro trecho, concorrência e administração. Com os serviços iniciados, `test:real` cria uma base isolada, testa os três recursos do chat, verifica créditos e histórico e apaga a base de teste. Em 19/12/2026, build, lint, teste HTTP e teste real passaram no modo misto. O teste visual local reconheceu uma imagem vermelha; o Playwright capturou a tela de login com HTTP 200 e console sem erros. Os 11 testes determinísticos do runtime de agentes passaram. O primeiro plano estruturado na GPU levou 71,7 s após carregar o modelo; a repetição levou 2,9 s. O primeiro pedido pode, portanto, esperar pela preparação do CUDA. A tela Equipe de agentes verifica o sandbox e só habilita tarefas quando ele está pronto. A execução real do container ainda depende do serviço Docker Desktop, que nesta máquina não inicia enquanto a virtualização estiver desativada no firmware.
+O teste HTTP usa um motor local simulado para conferir cadastro, login, proteção das rotas, histórico paginado, streaming, envio com saldo zero, concorrência e administração. Com os serviços iniciados, `test:real` cria uma base isolada, testa os três recursos do chat, verifica créditos e histórico e apaga a base de teste. Em 19/12/2026, build, lint, teste HTTP e teste real passaram no modo misto. O teste visual local reconheceu uma imagem vermelha; o Playwright capturou a tela de login com HTTP 200 e console sem erros. Os 11 testes determinísticos do runtime de agentes passaram. O primeiro plano estruturado na GPU levou 71,7 s após carregar o modelo; a repetição levou 2,9 s. O primeiro pedido pode, portanto, esperar pela preparação do CUDA. A tela Equipe de agentes verifica o sandbox e só habilita tarefas quando ele está pronto. A execução real do container ainda depende do serviço Docker Desktop, que nesta máquina não inicia enquanto a virtualização estiver desativada no firmware.
 
 ## Limitações e próximo avanço de qualidade
 

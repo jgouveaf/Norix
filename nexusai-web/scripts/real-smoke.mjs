@@ -54,7 +54,7 @@ try {
   assert(response.ok, `Motor real recusou a geração: ${response.status}`);
   const events = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
   const text = events.filter(event => event.type === "delta").map(event => event.text).join("");
-  assert(text.length > 0 && events.some(event => event.type === "meta" && event.credits === 99) && events.some(event => event.type === "done"), "Streaming real ou cobrança falhou");
+  assert(text.length > 0 && events.some(event => event.type === "meta" && event.credits === 100) && events.some(event => event.type === "done"), "Streaming real ou cobrança falhou");
   response = await api(`/api/chats/${chat.id}`); const saved = (await response.json()).chat.messages;
   assert(saved.length === 2 && saved[1].content === text, "Continuação real não foi salva");
   response = await post("/api/chats", { model: "nexus-code-static-v1" }); const codeChat = (await response.json()).chat;
@@ -62,10 +62,10 @@ try {
   assert(response.ok, "Analisador Python recusou o código");
   const codeEvents = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
   const report = codeEvents.filter(event => event.type === "delta").map(event => event.text).join("");
-  assert(report.includes("Erro de sintaxe") && report.includes("Linha 1") && codeEvents.some(event => event.type === "meta" && event.credits === 98), "Diagnóstico Python ou cobrança falhou");
+  assert(report.includes("Erro de sintaxe") && report.includes("Linha 1") && codeEvents.some(event => event.type === "meta" && event.credits === 100), "Diagnóstico Python ou cobrança falhou");
   assert(models.includes("nexus-0.2") === openEnabled, "Política da 0.2 incorreta");
   assert(models.includes("nexus-0.3") === openEnabled, "Política da 0.3 incorreta");
-  if (openEnabled) for (const [index, model] of ["nexus-open-qwen3.5-4b", "nexus-0.2", "nexus-0.3"].entries()) {
+  if (openEnabled) for (const model of ["nexus-open-qwen3.5-4b", "nexus-0.2", "nexus-0.3"]) {
     response = await post("/api/chats", { model }); const openChat = (await response.json()).chat;
     assert(openChat?.id, "Chat do modelo aberto não foi criado");
     const content = model === "nexus-0.3" ? "Corrija a função.\n```python\ndef soma(a, b)\n    return a + b\n```" : "Em Python, o que faz len([1, 2, 3])? Responda em uma frase.";
@@ -73,7 +73,7 @@ try {
     assert(response.ok, `Modelo aberto recusou a geração: ${response.status}`);
     const openEvents = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
     const openAnswer = openEvents.filter(event => event.type === "delta").map(event => event.text).join("");
-    assert(openAnswer.length > 0 && openEvents.some(event => event.type === "meta" && event.credits === 97 - index) && openEvents.some(event => event.type === "done"), "Streaming do modelo aberto ou cobrança falhou");
+    assert(openAnswer.length > 0 && openEvents.some(event => event.type === "meta" && event.credits === 100) && openEvents.some(event => event.type === "done"), "Streaming do modelo aberto ou cobrança falhou");
     response = await api(`/api/chats/${openChat.id}`); const reopened = (await response.json()).chat;
     assert(reopened.model === model, "Versão da conversa mudou");
     const openSaved = reopened.messages;
@@ -83,6 +83,7 @@ try {
   }
   assert(models.includes("nexus-0.4.1") === openEnabled, "Política da 0.4.1 incorreta");
   assert(models.includes("nexus-0.4") === openEnabled, "Política da 0.4 incorreta");
+  assert(models.includes("nexus-0.8.1") === models.includes("nexus-0.8"), "Catálogo 0.8.1 incorreto");
   assert(models.includes("nexus-0.8") === models.includes("nexus-0.7.1"), "Catálogo 0.8 incorreto");
   assert(models.includes("nexus-0.7.1") === models.includes("nexus-0.7"), "Versões visuais inconsistentes");
   assert(models.includes("nexus-0.6") === openEnabled, "Política da 0.6 incorreta");
@@ -113,7 +114,7 @@ try {
       console.log("Foto:",saved[1]?.content);
       assert(reply.ok && /uniforme|farda|militar|marinha|naval/i.test(saved[1]?.content) && !JSON.stringify(saved).includes("data:image") && raw.includes('"type":"done"'),raw.slice(-350));
     }
-    const cost = Number(testPhoto);
+
     const list = async () => (await api("/api/memories")).json();
     const remove = id => api("/api/memories?id=" + id, { method: "DELETE" });
     const question = "Qual o nome do meu projeto? Responda só o nome ou desconhecido.";
@@ -136,7 +137,7 @@ try {
     cookie = owner;
     assert((await remove(first[0].id)).status === 204 && !(await list()).length, "Não apagou");
     assert(!(await ask(question)).includes("Tulipa83"), "Ainda lembra após exclusão");
-    assert((await (await api("/api/me")).json()).credits === 89 - cost, "Cobrança incorreta");
+    assert((await (await api("/api/me")).json()).credits === 100, "Cobrança incorreta");
     const upload = (ext, body) => api("/api/documents?ext=" + ext, {method: "POST", body});
     assert((await upload("pdf", "invalido")).status === 422, "PDF inválido aceito");
     const csv = await upload("csv", "cidade,codigo\nRecife,72391\nNatal,41852");
@@ -145,18 +146,18 @@ try {
     const answer = await ask("Qual o código de Natal? Responda só o número.", "nexus-0.5", "dados.csv\n" + excerpt);
     assert(answer.includes("41852") && !answer.includes("72391"), "Leitura incorreta do CSV");
     assert(!(await list()).length, "Anexo virou memória");
-    assert((await (await api("/api/me")).json()).credits === 88 - cost, "Custo do anexo incorreto");
+    assert((await (await api("/api/me")).json()).credits === 100, "Custo do anexo incorreto");
     const model = "nexus-0.6";
     const {chat} = await (await post("/api/chats", {model})).json();
     const search = extra => post("/api/chat", {chatId:chat.id,model,web:true,content:"?",requestId:crypto.randomUUID(),...extra});
     assert((await search({attachment:"dados pessoais"})).status === 400, "Pesquisa aceitou anexo");
     assert((await search({model:"nexus-0.5"})).status === 400, "Pesquisa em versão antiga");
     assert((await search({})).status === 422, "Busca vazia deveria falhar");
-    assert((await (await api("/api/me")).json()).credits === 88 - cost, "Cobrou sem fontes");
+    assert((await (await api("/api/me")).json()).credits === 100, "Cobrou sem fontes");
     const webAnswer = await ask("Quem foi Santos Dumont?",model,undefined,true);
     console.log(webAnswer);
     assert(webAnswer.includes("Fontes consultadas") && webAnswer.includes("https://pt.wikipedia.org/wiki/") && /aviador|aviação|inventor|aeron[aá]utica/i.test(webAnswer.split("Fontes consultadas")[0]), "Resposta web sem evidência");
-    assert((await (await api("/api/me")).json()).credits === 87 - cost, "Custo web incorreto");
+    assert((await (await api("/api/me")).json()).credits === 100, "Custo web incorreto");
 
   }
   console.log("OK: geração, histórico, créditos e política de versões.");

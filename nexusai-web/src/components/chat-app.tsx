@@ -1,5 +1,6 @@
 "use client";
 import { isValidElement, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { formats, styles } from "@/lib/image-options";
 import { Attachment } from "./attachment";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
@@ -47,11 +48,15 @@ function MessageView({ message, model }: { message: Message; model: string }) {
 }
 
 export default function ChatApp({ initialUser }: { initialUser: User }) {
-  const [user, setUser] = useState(initialUser);
+  const user = initialUser;
   const [chats, setChats] = useState<Chat[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [format, setFormat] = useState("square");
+  const [style, setStyle] = useState("natural");
+  const [steps, setSteps] = useState(4);
+  const [seed, setSeed] = useState("");
   const [draw, setDraw] = useState(false);
   const [photo, setPhoto] = useState("");
   function addPhoto(file: File) {
@@ -70,7 +75,7 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
   const [attachment, setAttachment] = useState("");
   const [reading, setReading] = useState(false);
   const [revision, setRevision] = useState(0);
-  function resetFile() { setDraw(false); setPhoto(""); setWeb(false); setAttachment(""); setRevision(v => v + 1); }
+  function resetFile() { setSeed(""); setFormat("square"); setStyle("natural"); setSteps(4); setDraw(false); setPhoto(""); setWeb(false); setAttachment(""); setRevision(v => v + 1); }
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState("");
   const [input, setInput] = useState("");
@@ -125,13 +130,15 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
   async function removeChat(chat: Chat) { if (busyRef.current) return; const response = await fetch(`/api/chats/${chat.id}`, { method: "DELETE" }); if (!response.ok) { setError("Não foi possível excluir a conversa."); return; } if (activeId === chat.id) newChat(); await loadChats(); }
   async function send() {
     const content = input.trim(); if (!content || reading || busyRef.current) return;
+    if (draw && release?.studio && seed && (!/^\d+$/.test(seed) || Number(seed)>2147483647)) {
+      setError("A semente deve ser um número inteiro entre 0 e 2147483647."); return;
+    }
     if (draw && content.length > 400) { setError("Use até 400 caracteres para descrever a imagem."); return; }
     if (web && content.length > 240) { setError("Use até 240 caracteres na pesquisa."); return; }
     const excerpt = release?.documents ? attachment : "";
     if ((photo || excerpt) && content.length > 1200) { setError("Use até 1.200 caracteres na pergunta com anexo."); return; }
     const displayed = photo ? content + "\n\n🖼️ Imagem analisada localmente · não armazenada" : excerpt ? content + "\n\n📎 " + excerpt : content;
     if (!modelAvailable) { setError("Este modelo está desativado. Inicie uma conversa com os pesos NEXUS."); return; }
-    if (user.credits < 1) { setError("Créditos esgotados. Peça uma recarga ao administrador."); return; }
     busyRef.current = true; setBusy(true); setError(""); setInput(""); setSaved("");
     const userMessage = { id: crypto.randomUUID(), role: "user", content: displayed };
     const assistantId = crypto.randomUUID();
@@ -142,12 +149,12 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
       if (!chatId) { const response = await fetch("/api/chats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error); chatId = data.chat.id; setActiveId(chatId); await loadChats(); }
       if (draw) {
         const response = await fetch("/api/images", { method:"POST", headers:{"Content-Type":"application/json"},
-          body: JSON.stringify({chatId, requestId:crypto.randomUUID(), prompt:content}) });
+          body: JSON.stringify({chatId, requestId:crypto.randomUUID(), prompt:content,
+            ...(release?.studio ? {format, style, steps, seed: seed ? Number(seed) : undefined} : {})}) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
         received = true;
         setMessages(previous => previous.map(m => m.id === assistantId ? data.message : m));
-        setUser(previous => ({...previous, credits:data.credits}));
         setDraw(false);
         await loadChats();
         return;
@@ -157,7 +164,6 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
       if (!response.body) throw new Error("O navegador não recebeu o streaming.");
       const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = "";
       const processLine = (line: string) => { if (!line.trim()) return; const event = JSON.parse(line) as StreamEvent;
-        if (event.type === "meta" && typeof event.credits === "number") setUser(previous => ({ ...previous, credits: event.credits! }));
         if (event.savedMemory) setSaved(event.savedMemory);
         if (event.type === "delta") { if (!received && (photo || excerpt || web)) resetFile(); received = true; generated += event.text || ""; setMessages(previous => previous.map(message => message.id === assistantId ? { ...message, content: generated } : message)); }
         if (event.type === "error") throw new Error(event.message || "A geração falhou.");
@@ -168,7 +174,7 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
       if (!received) setMessages(previous => previous.filter(message => message.id !== assistantId && message.id !== userMessage.id));
       await loadChats();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao gerar resposta."); if (!received) { setInput(content); setMessages(previous => previous.filter(message => message.id !== assistantId && message.id !== userMessage.id)); } }
-    finally { fetch("/api/me").then(response => response.json()).then(data => { if (typeof data.credits === "number") setUser(data); }).catch(() => undefined); busyRef.current = false; setBusy(false); }
+    finally { busyRef.current = false; setBusy(false); }
   }
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>) { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }
   return <div className="flex h-dvh overflow-hidden bg-[#0c0d10]">
@@ -176,7 +182,6 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
     {sidebarOpen && <button aria-label="Fechar menu" className="fixed inset-0 z-20 bg-black/60 md:hidden" onClick={() => setSidebarOpen(false)}/>}
     <aside className={`fixed inset-y-0 left-0 z-30 flex w-72 flex-col border-r border-white/5 bg-[#16171c] p-4 transition-transform md:static md:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
       <div className="mb-5 flex items-center justify-between px-2"><div className="flex items-center gap-2 text-lg font-bold"><Sparkles className="text-indigo-300" size={20}/> Nexus 2.0</div><button aria-label="Fechar menu" className="md:hidden" onClick={() => setSidebarOpen(false)}><X size={20}/></button></div>
-      <div className="mb-4 rounded-xl border border-indigo-400/15 bg-indigo-400/10 px-4 py-3"><div className="text-xs uppercase tracking-wider text-indigo-200/70">Seu saldo</div><div className="mt-1 text-xl font-semibold">{user.credits} <span className="text-sm font-normal text-zinc-400">créditos</span></div></div>
       <button onClick={newChat} disabled={busy} className="flex items-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-left text-sm font-medium hover:bg-white/5"><Plus size={18}/> Novo chat</button>
       {user.isAdmin && <Link href="/tasks" className="mt-3 rounded-xl border border-indigo-400/20 bg-indigo-400/10 px-4 py-3 text-sm text-indigo-200 hover:bg-indigo-400/15">Equipe de agentes →</Link>}
       <div className="mt-6 mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Conversas</div>
@@ -221,9 +226,31 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
           className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-sm text-zinc-300 hover:bg-white/10 aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20 aria-pressed:text-violet-200">
           <Palette size={15}/> Criar imagem
         </button>}
+        {draw && release?.studio && !busy &&
+          <fieldset className="mb-3 grid w-full grid-cols-2 gap-2 rounded-2xl border border-violet-300/15 bg-violet-300/5 p-3 text-xs text-zinc-300 sm:grid-cols-4 [&_select]:w-full [&_select]:rounded-lg [&_select]:bg-zinc-800 [&_select]:p-2 [&_select]:text-white">
+            <legend className="sr-only">Ajustes da imagem</legend>
+            <label className="grid gap-1">Formato
+              <select value={format} onChange={e=>setFormat(e.target.value)}>
+                {Object.entries(formats).map(([key,v])=><option value={key} key={key}>{v.label} · {v.width}×{v.height}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1">Estilo
+              <select value={style} onChange={e=>setStyle(e.target.value)}>
+                {Object.entries(styles).map(([key,v])=><option value={key} key={key}>{v.label}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1">Renderização
+              <select value={steps} onChange={e=>setSteps(Number(e.target.value))}>
+                <option value={2}>Rápida · 2 passos</option><option value={4}>Detalhada · 4 passos</option>
+              </select>
+            </label>
+            <label className="grid gap-1">Semente
+              <input value={seed} onChange={e=>setSeed(e.target.value)} placeholder="Aleatória" inputMode="numeric" maxLength={10} className="w-full rounded-lg bg-zinc-800 p-2 text-white"/>
+            </label>
+          </fieldset>}
         {draw && <p role="status" className="mb-2 flex items-center gap-2 text-xs text-violet-200">{busy ?
           <><span className="size-2 animate-pulse rounded-full bg-violet-400"/>Gerando no computador… Pode levar alguns minutos.</> :
-          "SD-Turbo local · 512 × 512 · PNG salvo na conversa. Descrições curtas em inglês costumam funcionar melhor."}</p>}
+          release?.studio ? "Repita a semente para comparar ajustes. Prefira descrições curtas em inglês." : "SD-Turbo local · 512 × 512. Descrições curtas em inglês costumam funcionar melhor."}</p>}
         {!draw && release?.vision && modelAvailable && !web && !attachment && (photo ?
           <div className="mb-3 flex w-full items-center gap-3 rounded-xl border border-indigo-400/30 bg-indigo-500/5 p-2">
             <Image src={photo} alt="Prévia da imagem" unoptimized width={108} height={80} className="h-20 w-28 rounded-lg object-contain"/>
@@ -248,7 +275,7 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
         event.preventDefault();
         if (draw || web || attachment || photo) {setError("Remova o anexo ou desative a pesquisa antes de colar."); return;}
         addPhoto(file);
-      }} aria-label={model === "nexus-code-static-v1" ? "Código Python" : release ? "Pergunta" : "Começo do texto"} maxLength={draw ? 400 : photo ? 1200 : web ? 240 : model === "nexus-original-v1" ? 2000 : 12000} placeholder={draw ? "Descreva a cena, o estilo e as cores…" : photo ? "O que você quer saber sobre a imagem?" : !modelAvailable ? "Modelo desativado" : user.credits ? model === "nexus-code-static-v1" ? "Cole o código Python aqui..." : release ? "Pergunte ou peça um código..." : "Digite o começo do texto..." : "Créditos esgotados"} value={input} onChange={event => setInput(event.target.value)} onKeyDown={keyDown} disabled={busy || user.credits < 1 || !modelAvailable} rows={1} className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-white placeholder:text-zinc-500"/><button aria-label={draw ? "Gerar imagem" : model === "nexus-code-static-v1" ? "Analisar código" : release ? "Enviar pergunta" : "Gerar continuação"} onClick={send} disabled={busy || reading || !input.trim() || !modelAvailable || user.credits < 1} className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500 hover:bg-indigo-400"><Send size={18}/></button></div><p className="mt-2 text-center text-xs text-zinc-600">Enter envia · Shift+Enter quebra a linha · {draw ? "1 crédito por imagem salva" : "1 crédito por resultado iniciado"}</p></div></div>
+      }} aria-label={model === "nexus-code-static-v1" ? "Código Python" : release ? "Pergunta" : "Começo do texto"} maxLength={draw ? 400 : photo ? 1200 : web ? 240 : model === "nexus-original-v1" ? 2000 : 12000} placeholder={draw ? "Descreva a cena, o estilo e as cores…" : photo ? "O que você quer saber sobre a imagem?" : !modelAvailable ? "Modelo desativado" : model === "nexus-code-static-v1" ? "Cole o código Python aqui..." : release ? "Pergunte ou peça um código..." : "Digite o começo do texto..."} value={input} onChange={event => setInput(event.target.value)} onKeyDown={keyDown} disabled={busy || !modelAvailable} rows={1} className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-white placeholder:text-zinc-500"/><button aria-label={draw ? "Gerar imagem" : model === "nexus-code-static-v1" ? "Analisar código" : release ? "Enviar pergunta" : "Gerar continuação"} onClick={send} disabled={busy || reading || !input.trim() || !modelAvailable} className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500 hover:bg-indigo-400"><Send size={18}/></button></div><p className="mt-2 text-center text-xs text-zinc-600">Enter envia · Shift+Enter quebra a linha · {draw ? "PNG salvo na conversa" : "Processamento local"}</p></div></div>
     </main>
   </div>;
 }

@@ -1,8 +1,18 @@
-# NexusAI 0.8
+# NexusAI 0.8.1
+
+O uso está liberado sem créditos em todas as versões. Os saldos foram preservados no SQLite para compatibilidade. As recargas estão desativadas. O login continua protegendo o histórico individual.
+
+Em **Nexus 0.8.1 → Criar imagem**, escolha quadrado (512 × 512), paisagem (640 × 384) ou retrato (384 × 640). As dimensões são geradas pelo SD-Turbo. As opções de estilo acrescentam termos à descrição em inglês. Livre mantém apenas o texto digitado.
+
+A opção detalhada usa quatro passos e a rápida usa dois. Mais passos podem mudar a composição sem melhorar todos os resultados. Deixe a semente vazia para variar ou repita o número com o mesmo texto, formato, estilo e passos para tentar reproduzir uma cena. Hardware e versões das bibliotecas também podem afetar o resultado. Os ajustes usados aparecem com o PNG no histórico. A 0.8 mantém o formato quadrado e dois passos.
+
+Para testar no Windows com o motor ligado, em nexusai-web defina `$env:NEXUS_TEST_PORTRAIT='1'` e rode `py -3.12 -X utf8 scripts/check_generation.py`. A conta temporária é zerada antes do teste. Use `npm.cmd test` para conferir também mensagens simultâneas sem saldo.
+
+## NexusAI 0.8
 
 Abra um chat da **Nexus 0.8**, ative **Criar imagem**, descreva a cena e envie. Uma descrição curta em inglês tende a funcionar melhor. Use **Baixar PNG** para salvar uma cópia. **Anexar imagem** continua servindo para interpretar fotos.
 
-O chat usa Qwen3.5 4B e o gerador usa os pesos locais do SD-Turbo. O gerador recebe apenas a descrição, sem histórico ou memória. Cada imagem de 512 × 512 custa um crédito. A cobrança, o pedido e o PNG são salvos juntos no SQLite. Apagar o chat apaga a imagem do banco ativo. Backups anteriores podem conter a imagem. Não há moderação automática de conteúdo no checkpoint instalado.
+O chat usa Qwen3.5 4B e o gerador usa os pesos locais do SD-Turbo. O gerador recebe apenas a descrição, sem histórico ou memória. Na versão 0.8.1 o pedido e o PNG são salvos juntos no SQLite sem cobrança. Apagar o chat apaga a imagem do banco ativo. Backups anteriores podem conter a imagem. Não há moderação automática de conteúdo no checkpoint instalado.
 
 ### Instalação e teste no Windows
 
@@ -57,7 +67,7 @@ Testes da 0.7.1 com intervalo padrão de 600 segundos: compilação, lint, suít
 
 Escolha **Nexus 0.7** em uma nova conversa. Clique em **Imagem** ou cole uma captura com **Ctrl+V** no campo da pergunta. Confira a prévia antes de enviar. Para ler letras pequenas, recorte a região de interesse.
 
-- Uma imagem PNG, JPEG ou WebP estática por envio, até 5 MB e 24 megapixels. Pergunta de até 1.200 caracteres. Um crédito ao começar a resposta. Pesquisa e documentos ficam separados.
+- Uma imagem PNG, JPEG ou WebP estática por envio, até 5 MB e 24 megapixels. Pergunta de até 1.200 caracteres. Pesquisa e documentos ficam separados.
 - O servidor usa Sharp para recodificar em JPEG com até 1.280 pixels no lado maior, sem metadados EXIF. A inferência usa o Qwen3.5 4B local com o projetor visual. O modelo experimental de pesos próprios não interpreta imagens.
 - Sem memória nem histórico anterior durante a análise visual. O banco salva a pergunta, um marcador e a resposta, que pode conter dados extraídos da imagem. Não salva a foto. Reenvie para outra inspeção. Confira transcrições e diagnósticos antes de usá-los.
 - O seletor só mostra a 0.7 se o motor local informar visão ativa em /props. Requer NEXUS_ENABLE_OPEN_MODEL=1 e runtime/models/mmproj-Qwen3.5-4B-Q8_0.gguf compatível. Os pesos ficam fora do Git.
@@ -74,7 +84,7 @@ Abra uma nova conversa com Nexus 0.6 e ative **Pesquisar na web** antes de envia
 
 - Pesquisa limitada à Wikipédia em português, Wikinotícias em português e MDN em português. A pergunta de até 240 caracteres, com pequenas remoções de prefixos e pontuação, é enviada aos três serviços externos. Evite dados privados. A busca não envia o histórico, memórias ou anexos e não cria memórias. A síntese continua local no Qwen.
 - O servidor abre páginas HTTPS dos três provedores, rejeita redirecionamentos e verifica se há texto relacionado. Usa até uma página por site. A lista final traz os links lidos e a data da consulta, mantidos no histórico. Coincidência de palavras não comprova uma afirmação. Confira os links, principalmente quando os sites divergem ou repetem a mesma fonte.
-- Sem resultados utilizáveis, o app retorna um aviso sem iniciar a geração nem cobrar. Vale a cobrança usual de um crédito ao começar a resposta. A leitura de anexos e a pesquisa são modos separados.
+- Sem resultados utilizáveis, o app retorna um aviso sem iniciar a geração nem cobrar. A leitura de anexos e a pesquisa são modos separados.
 - Atualização com o app parado em nexusai-web. Execute `npm.cmd ci`, `npx.cmd prisma generate`, `npm.cmd run build` e `.\start.ps1`. A 0.6 não requer migração adicional.
 - Testes em nexusai-web com `node --import tsx --test scripts/test-research.ts`, `npm.cmd test` e `npm.cmd run test:real`. O último requer o motor ativo e internet para testar as fontes reais. Para a verificação opcional de interface rode `py -3.12 scripts/check_attachment.py` durante a execução da instância temporária de test:real.
 
@@ -85,7 +95,7 @@ A 0.5 acrescenta leitura de arquivos à 0.4.1. A conversa ainda usa o Qwen3.5 4B
 No Windows, na pasta nexusai-web, rode `py -3.12 -m pip install -r requirements-docs.txt` para instalar o leitor no Python 3.12 do launcher. Refaça o build e reinicie o app. Com o motor aberto habilitado, escolha Nexus 0.5, clique em **Anexar arquivo**, confira a prévia, selecione uma parte e envie a pergunta.
 
 - Até 2 MB por arquivo. PDF com camada de texto até 60 páginas, DOCX, XLSX, CSV, TXT, Markdown e código UTF-8. Sem OCR. Tabelas e layout podem perder formatação. XLSX usa valores armazenados, sem executar fórmulas. Não envie arquivos de origem duvidosa.
-- A prévia usa até 100 mil caracteres em partes de até 3.600. O leitor processa os bytes localmente. Somente a parte escolhida e a pergunta de até 1.200 caracteres são salvas no histórico e nos backups. A primeira resposta iniciada custa um crédito. A prévia é gratuita.
+- A prévia usa até 100 mil caracteres em partes de até 3.600. O leitor processa os bytes localmente. Somente a parte escolhida e a pergunta de até 1.200 caracteres são salvas no histórico e nos backups.
 - O envio com anexo não consulta memórias nem mensagens anteriores. Para analisar outro trecho, anexe novamente. Perguntas seguintes sem anexo usam o histórico limitado usual. Conteúdo muito denso pode ultrapassar os 4.096 tokens do motor. Confira os dados na fonte.
 - Teste com `py -3.12 -m unittest native_engine.test_read_file` e `npm.cmd run test:real`. Durante o teste real, com o servidor temporário na porta 3002, `py -3.12 scripts/check_attachment.py` verifica a interface com Chromium, Playwright e ReportLab instalados.
 
