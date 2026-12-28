@@ -1,4 +1,36 @@
-# NexusAI 0.7.1
+# NexusAI 0.8
+
+Abra um chat da **Nexus 0.8**, ative **Criar imagem**, descreva a cena e envie. Uma descrição curta em inglês tende a funcionar melhor. Use **Baixar PNG** para salvar uma cópia. **Anexar imagem** continua servindo para interpretar fotos.
+
+O chat usa Qwen3.5 4B e o gerador usa os pesos locais do SD-Turbo. O gerador recebe apenas a descrição, sem histórico ou memória. Cada imagem de 512 × 512 custa um crédito. A cobrança, o pedido e o PNG são salvos juntos no SQLite. Apagar o chat apaga a imagem do banco ativo. Backups anteriores podem conter a imagem. Não há moderação automática de conteúdo no checkpoint instalado.
+
+### Instalação e teste no Windows
+
+Com o aplicativo parado, na pasta nexusai-web, execute os comandos abaixo. Em instalação existente, faça backup antes da migração.
+
+```powershell
+py -3.12 ../infra/backup.py
+npm.cmd ci
+npx.cmd prisma migrate deploy
+npx.cmd prisma generate
+npm.cmd run build
+.\start.ps1
+```
+
+Requer o motor de visão local ativo para a versão 0.8 e GPU CUDA. O processo Python abre sob demanda, usa os arquivos FP16 safetensors e encerra após cada pedido. Não baixa arquivos. Caminhos configuráveis no .env do app:
+
+```dotenv
+NEXUS_IMAGE_PYTHON=D:/NEXUS-runtime/image-venv/Scripts/python.exe
+NEXUS_IMAGE_MODEL=D:/NEXUS-runtime/image-models/sd-turbo
+```
+
+O ambiente local usa torch 2.11.0+cu128, diffusers 0.36.0, transformers 4.57.6 e accelerate 1.15.0. O limite é 400 caracteres, sujeito ao contexto curto do codificador do SD-Turbo. O gerador processa um pedido por vez por servidor e interrompe após cinco minutos. Com menos de 1.450 MiB livres de VRAM, aguarde o repouso do modelo de conversa. Os pesos ficam fora do Git. Consulte a licença no diretório do modelo.
+
+Com o motor iniciado, execute `py -3.12 -X utf8 scripts/check_generation.py` em outro terminal na pasta nexusai-web. Requer Playwright com Chromium e Pillow. Usa um banco temporário na porta 3018. Execute as outras suítes separadamente. Para testar a falha sem pesos em uma instância isolada, defina `$env:NEXUS_TEST_NO_MODEL='1'` antes de rodar o teste e remova a variável depois.
+
+Em uma GTX 1660 Ti, o primeiro teste em FP16 resultou em valores inválidos e imagem preta. A 0.8 usa cálculo FP32 com transferência por camada em placas de capacidade CUDA 7.5. O teste no Chromium gerou um PNG válido, comparou o download com o arquivo servido, reabriu o chat e conferiu cobrança única, isolamento entre contas e exclusão. Sem pesos o saldo permaneceu intacto. A composição pode variar, inclusive na contagem dos objetos.
+
+## NexusAI 0.7.1
 
 A versão 0.7.1 mantém as funções da 0.7. O PyTorch e os pesos experimentais só são carregados no primeiro uso do NEXUS Original e ficam na memória até encerrar o motor. O Qwen entra em repouso após 600 segundos sem uso. A nova pergunta recarrega os arquivos locais. Para alterar o intervalo, defina `$env:NEXUS_IDLE_SECONDS=60` no PowerShell antes de iniciar. Use -1 para desativar ou pelo menos 30 segundos para ativar. Não há mudança no arquivo de paginação do Windows.
 

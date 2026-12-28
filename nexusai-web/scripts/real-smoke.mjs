@@ -83,6 +83,7 @@ try {
   }
   assert(models.includes("nexus-0.4.1") === openEnabled, "Política da 0.4.1 incorreta");
   assert(models.includes("nexus-0.4") === openEnabled, "Política da 0.4 incorreta");
+  assert(models.includes("nexus-0.8") === models.includes("nexus-0.7.1"), "Catálogo 0.8 incorreto");
   assert(models.includes("nexus-0.7.1") === models.includes("nexus-0.7"), "Versões visuais inconsistentes");
   assert(models.includes("nexus-0.6") === openEnabled, "Política da 0.6 incorreta");
   assert(models.includes("nexus-0.5") === openEnabled, "Política da 0.5 incorreta");
