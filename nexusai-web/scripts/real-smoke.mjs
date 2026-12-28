@@ -89,13 +89,14 @@ try {
   assert(models.includes("nexus-0.6") === openEnabled, "Política da 0.6 incorreta");
   assert(models.includes("nexus-0.5") === openEnabled, "Política da 0.5 incorreta");
   if (openEnabled) {
-    const ask = async (content, model = "nexus-0.6", attachment, web = false) => {
+    const ask = async (content, model = "nexus-0.6", attachment, web = false, review = false) => {
       const { chat } = await (await post("/api/chats", { model })).json();
-      const reply = await post("/api/chat", { chatId: chat.id, content, model, attachment, web, requestId: crypto.randomUUID() });
+      const reply = await post("/api/chat", { chatId: chat.id, content, model, attachment, web, review, requestId: crypto.randomUUID() });
       const raw = await reply.text();
       assert(reply.ok, raw);
       const lines = raw.trim().split("\n").map(line => JSON.parse(line));
       assert(lines.at(-1).type === "done" && lines.at(-1).generated, raw);
+      if (review) assert(lines.some(e => e.type === "meta" && e.passes === 2), raw);
       const answer = lines.filter(e => e.type === "delta").map(e => e.text).join("");
       const saved = (await (await api("/api/chats/" + chat.id)).json()).chat;
       assert(saved.messages[0].content === (attachment ? content + "\n\n📎 " + attachment : content) && saved.messages[1].content === answer, "Histórico contaminado");
@@ -154,6 +155,11 @@ try {
     assert((await search({model:"nexus-0.5"})).status === 400, "Pesquisa em versão antiga");
     assert((await search({})).status === 422, "Busca vazia deveria falhar");
     assert((await (await api("/api/me")).json()).credits === 100, "Cobrou sem fontes");
+    assert((await search({review:true, web:false})).status === 400, "Revisão em versão antiga");
+    assert((await search({review:true, model:"nexus-0.9"})).status === 400, "Revisão com web");
+    const revised = await ask("No Windows PowerShell, como copiar um arquivo para uma pasta vazia e comparar o conteúdo por SHA256 sem alterar o original?", "nexus-0.9", undefined, false, true);
+    console.log(revised);
+    assert(/verifica|confer|compar/i.test(revised) && /Copy-Item/i.test(revised) && /Get-FileHash/i.test(revised) && /SHA-?256/i.test(revised) && !/Remove-Item|rsync/i.test(revised), "Plano sem verificação");
     const webAnswer = await ask("Quem foi Santos Dumont?",model,undefined,true);
     console.log(webAnswer);
     assert(webAnswer.includes("Fontes consultadas") && webAnswer.includes("https://pt.wikipedia.org/wiki/") && /aviador|aviação|inventor|aeron[aá]utica/i.test(webAnswer.split("Fontes consultadas")[0]), "Resposta web sem evidência");

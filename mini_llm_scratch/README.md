@@ -56,3 +56,20 @@ Os oito pares de exemplo apenas verificam o fluxo. Eles são insuficientes para 
 - SFT rápido de 10 passos: melhor validação **3,3328**. Na **mesma única pergunta reservada**, a perda da base foi **3,4503** e a do ajuste **3,3905 nats/token de resposta**. A amostra é pequena demais para concluir melhora geral; a continuação após SFT continuou confusa. Essa perda incide só na resposta e não é diretamente comparável à perda de pré-treino por caractere.
 
 Não foram testados corpus grandes, treinos longos, qualidade em perguntas complexas, código, ou integração deste checkpoint ao chat do Nexus 2.0. O modelo aberto local continua responsável por essas tarefas no app. Os relatórios completos de cada execução ficam em `outputs/<nome>/report.json`, com `metrics.jsonl` e `split.json`.
+
+## Laboratório 0.9
+
+Experimento em CPU com o Transformer de caracteres de 112 mil parâmetros, inicializado aleatoriamente. O gerador de dados calcula os rótulos com len do Python e não executa o texto do usuário. O corpus de exemplo foi ampliado com caracteres necessários à atividade. A pasta de saída é exclusiva, preservando os pesos anteriores. Para repetir o treino use uma cópia limpa do projeto. Se os pesos já existem, basta o comando compare.
+
+~~~powershell
+$p=".\.venv\Scripts\python.exe"
+& $p -m src.lab09 prepare
+if ($LASTEXITCODE -eq 0) { & $p -m src.train --corpus outputs/lab09/base.txt --output outputs/lab09/base --context 48 --layers 2 --width 64 --steps 60 --eval-every 30 --device cpu }
+if ($LASTEXITCODE -eq 0) { & $p -m src.sft --model-dir outputs/lab09/base/best --examples outputs/lab09/ajuste.jsonl --output outputs/lab09/sft --device cpu --steps 180 --batch-size 16 --learning-rate 0.001 --eval-every 30 }
+if ($LASTEXITCODE -eq 0) { & $p -m src.lab09 compare }
+.\.venv\Scripts\python.exe -m pytest -q
+~~~
+
+Em CPU, o pré-treino levou 31,35 s e o ajuste 14,28 s, sem contar a inicialização dos processos. O SFT dividiu 162 exemplos em 114 de treino, 24 de validação e 24 de teste. O melhor passo por validação foi 180. A perda no teste do ajuste caiu de 5,1465 para 0,0164. Os melhores pesos estão em outputs/lab09/base/best e outputs/lab09/sft/best, fora do Git.
+
+A prova adicional contém 36 strings inéditas de 1 a 9 caracteres com quatro exemplos por comprimento. O modelo prevê um único caractere com top-k 1. Em “Quanto vale len('...')?” a base acertou 0/36 e o ajuste 36/36. Usando “Qual o valor de len('...')?” com as mesmas strings, o ajuste acertou 4/36, equivalente a sempre escolher um dígito fixo. O arquivo outputs/lab09/comparacao.json guarda as saídas. Isso é compatível com aprender posições, sem demonstrar domínio de Python. O próximo experimento deve variar a posição da expressão e reservar famílias inteiras de perguntas inéditas.

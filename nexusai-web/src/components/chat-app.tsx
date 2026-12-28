@@ -57,6 +57,7 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
   const [style, setStyle] = useState("natural");
   const [steps, setSteps] = useState(4);
   const [seed, setSeed] = useState("");
+  const [review, setReview] = useState(false);
   const [draw, setDraw] = useState(false);
   const [photo, setPhoto] = useState("");
   function addPhoto(file: File) {
@@ -75,7 +76,7 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
   const [attachment, setAttachment] = useState("");
   const [reading, setReading] = useState(false);
   const [revision, setRevision] = useState(0);
-  function resetFile() { setSeed(""); setFormat("square"); setStyle("natural"); setSteps(4); setDraw(false); setPhoto(""); setWeb(false); setAttachment(""); setRevision(v => v + 1); }
+  function resetFile() { setReview(false); setSeed(""); setFormat("square"); setStyle("natural"); setSteps(4); setDraw(false); setPhoto(""); setWeb(false); setAttachment(""); setRevision(v => v + 1); }
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState("");
   const [input, setInput] = useState("");
@@ -110,6 +111,7 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
     } catch { setMemoryStatus("Falha ao esquecer. Tente novamente."); }
   }
   const release = releaseFor(model);
+  const reviewing = !!(review && release?.review && !draw && !web && !attachment && !photo);
   function choose(id: string) {
     if (reading || busyRef.current || !models.includes(id)) return; resetFile();
     setModel(id); setActiveId(null); setMessages([]); setError(""); setSidebarOpen(false);
@@ -159,7 +161,7 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
         await loadChats();
         return;
       }
-      const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chatId, model, content, web, image: photo || undefined, attachment: excerpt || undefined, requestId: crypto.randomUUID() }) });
+      const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chatId, model, content, web, review: reviewing, image: photo || undefined, attachment: excerpt || undefined, requestId: crypto.randomUUID() }) });
       if (!response.ok) throw new Error((await response.json()).error || "Falha ao gerar resposta.");
       if (!response.body) throw new Error("O navegador não recebeu o streaming.");
       const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = "";
@@ -221,7 +223,16 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
     <main className="flex min-w-0 flex-1 flex-col"><header className="flex h-16 shrink-0 items-center gap-3 border-b border-white/5 px-5"><button aria-label="Abrir menu" className="md:hidden" onClick={() => setSidebarOpen(true)}><Menu size={21}/></button><span className="truncate text-sm font-medium text-zinc-300">{activeId ? chats.find(chat => chat.id === activeId)?.title || "Conversa" : "Nova conversa"}</span><span className="ml-auto hidden rounded-full border border-white/10 px-3 py-1 text-xs text-zinc-500 sm:block">{release ? labelFor(model) + " · local" : model === "nexus-code-static-v1" ? "Análise estática local" : "Pesos próprios · experimental"}</span></header>
       <div className="min-h-0 flex-1 overflow-y-auto px-4"><div className="mx-auto max-w-3xl space-y-8 py-8">{messages.length ? messages.map(message => <MessageView key={message.id} message={message} model={model}/>) : <div className="flex min-h-[50vh] flex-col items-center justify-center text-center"><div className="mb-5 rounded-2xl bg-indigo-500/15 p-4 text-indigo-300"><Sparkles size={32}/></div><h1 className="text-3xl font-semibold">{model === "nexus-code-static-v1" ? "Analisar código Python" : release ? "Converse com o " + labelFor(model) : "NEXUS Original"}</h1><p className="mt-3 max-w-md text-sm leading-6 text-zinc-500">{model === "nexus-code-static-v1" ? "Cole um código Python para verificar sintaxe e alguns padrões de erro sem executá-lo. Esta ferramenta tem escopo limitado e não substitui testes." : release?.generate ? "Selecione Criar imagem para ilustrar uma ideia ou use Anexar imagem para analisar uma foto." : release?.vision ? "Cole uma captura com Ctrl+V ou escolha uma foto. Peça para ler um erro ou descrever o que aparece." : release?.web ? "Pesquise na internet com fontes, anexe um arquivo ou converse localmente." : release?.documents ? "Anexe um PDF com texto, DOCX, XLSX, CSV ou código de até 2 MB. Escolha um trecho e pergunte sobre ele." : release?.memory ? "Experimente dizer “Lembre que meu projeto se chama Aurora” e perguntar o nome em outro chat. Veja e apague registros em Memórias." : release?.python_check ? "Para revisar Python, cole seu código entre uma linha com ```python e outra com ```. Vou analisar o primeiro bloco sem executá-lo." : release ? "Pergunte ou peça ajuda com código. O modelo roda no seu computador." : "Gerador experimental de texto com pesos treinados por nós. Digite um começo de frase para continuar. Ele ainda não é um chatbot confiável e não usa o histórico para responder."}</p></div>}<div ref={endRef}/></div></div>
       <div className="shrink-0 bg-gradient-to-t from-[#0c0d10] via-[#0c0d10] to-transparent px-4 pb-5 pt-3"><div className="mx-auto max-w-3xl">{error && <div role="alert" className="mb-3 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</div>}{model && !modelAvailable && <div role="status" className="mb-3 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-200">Esta conversa usa um modelo externo desativado. O histórico continua disponível; crie um novo chat para usar os pesos NEXUS.</div>}<div className="flex flex-wrap items-start gap-x-2">
-        {release?.generate && modelAvailable && !web && !attachment && !photo && <button type="button" disabled={busy || reading}
+        {release?.review && modelAvailable && !web && !attachment && !photo && !draw && <>
+          <button type="button" aria-pressed={review} disabled={busy || reading} onClick={() => {setReview(!review); setError("");}}
+            className="mb-2 rounded-full border border-white/15 px-3 py-1.5 text-sm text-zinc-300 hover:bg-white/10 aria-pressed:border-indigo-400 aria-pressed:bg-indigo-500/20 aria-pressed:text-indigo-200">
+            Planejar e revisar
+          </button>
+          {review && <span className="mb-2 w-full text-xs text-indigo-200" role="status">
+            {busy ? "Gerando e revisando o plano localmente…" : "Duas etapas · só texto · até 1.500 caracteres. A revisão pode errar."}
+          </span>}
+        </>}
+        {!reviewing && release?.generate && modelAvailable && !web && !attachment && !photo && <button type="button" disabled={busy || reading}
           aria-pressed={draw} onClick={() => {setDraw(!draw); setError("");}}
           className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-sm text-zinc-300 hover:bg-white/10 aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20 aria-pressed:text-violet-200">
           <Palette size={15}/> Criar imagem
@@ -251,7 +262,7 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
         {draw && <p role="status" className="mb-2 flex items-center gap-2 text-xs text-violet-200">{busy ?
           <><span className="size-2 animate-pulse rounded-full bg-violet-400"/>Gerando no computador… Pode levar alguns minutos.</> :
           release?.studio ? "Repita a semente para comparar ajustes. Prefira descrições curtas em inglês." : "SD-Turbo local · 512 × 512. Descrições curtas em inglês costumam funcionar melhor."}</p>}
-        {!draw && release?.vision && modelAvailable && !web && !attachment && (photo ?
+        {!reviewing && !draw && release?.vision && modelAvailable && !web && !attachment && (photo ?
           <div className="mb-3 flex w-full items-center gap-3 rounded-xl border border-indigo-400/30 bg-indigo-500/5 p-2">
             <Image src={photo} alt="Prévia da imagem" unoptimized width={108} height={80} className="h-20 w-28 rounded-lg object-contain"/>
             <p className="flex-1 text-xs text-zinc-300">Análise local · imagem descartada após envio. A resposta fica no histórico.</p>
@@ -262,20 +273,20 @@ export default function ChatApp({ initialUser }: { initialUser: User }) {
             <input type="file" aria-label="Anexar imagem" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy || reading}
               onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) addPhoto(file); }}/>
           </label>)}
-        {!draw && release?.web && modelAvailable && !attachment && !photo && <button type="button" aria-pressed={web}
+        {!reviewing && !draw && release?.web && modelAvailable && !attachment && !photo && <button type="button" aria-pressed={web}
           disabled={busy || reading} onClick={() => {setWeb(!web); setError("");}}
           className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-sm text-zinc-300 hover:bg-white/10 aria-pressed:border-indigo-400 aria-pressed:bg-indigo-500/20 aria-pressed:text-indigo-200">
           <Globe size={15}/> Pesquisar na web
         </button>}
         {busy && !draw && !web && messages.at(-1)?.content === "" && <p role="status" className="mb-2 text-xs text-indigo-200">Preparando resposta local… Após uma pausa, o carregamento pode demorar.</p>}
         {web && <p role="status" className="mb-2 text-xs text-indigo-200">{busy ? "Consultando páginas e preparando a resposta…" : "Só neste envio. Termos da pergunta vão para Wikipédia, Wikinotícias e MDN. Não inclua dados pessoais."}</p>}
-        {!draw && !photo && !web && release?.documents && modelAvailable && <Attachment key={revision} busy={busy || reading} loading={setReading} onChange={setAttachment}/>}</div><div className="flex items-end gap-3 rounded-2xl border border-white/15 bg-[#202128] p-3 shadow-xl"><textarea onPaste={event => {
+        {!reviewing && !draw && !photo && !web && release?.documents && modelAvailable && <Attachment key={revision} busy={busy || reading} loading={setReading} onChange={setAttachment}/>}</div><div className="flex items-end gap-3 rounded-2xl border border-white/15 bg-[#202128] p-3 shadow-xl"><textarea onPaste={event => {
         const file = event.clipboardData.files[0];
-        if (!file || !release?.vision) return;
+        if (reviewing || !file || !release?.vision) return;
         event.preventDefault();
         if (draw || web || attachment || photo) {setError("Remova o anexo ou desative a pesquisa antes de colar."); return;}
         addPhoto(file);
-      }} aria-label={model === "nexus-code-static-v1" ? "Código Python" : release ? "Pergunta" : "Começo do texto"} maxLength={draw ? 400 : photo ? 1200 : web ? 240 : model === "nexus-original-v1" ? 2000 : 12000} placeholder={draw ? "Descreva a cena, o estilo e as cores…" : photo ? "O que você quer saber sobre a imagem?" : !modelAvailable ? "Modelo desativado" : model === "nexus-code-static-v1" ? "Cole o código Python aqui..." : release ? "Pergunte ou peça um código..." : "Digite o começo do texto..."} value={input} onChange={event => setInput(event.target.value)} onKeyDown={keyDown} disabled={busy || !modelAvailable} rows={1} className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-white placeholder:text-zinc-500"/><button aria-label={draw ? "Gerar imagem" : model === "nexus-code-static-v1" ? "Analisar código" : release ? "Enviar pergunta" : "Gerar continuação"} onClick={send} disabled={busy || reading || !input.trim() || !modelAvailable} className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500 hover:bg-indigo-400"><Send size={18}/></button></div><p className="mt-2 text-center text-xs text-zinc-600">Enter envia · Shift+Enter quebra a linha · {draw ? "PNG salvo na conversa" : "Processamento local"}</p></div></div>
+      }} aria-label={model === "nexus-code-static-v1" ? "Código Python" : release ? "Pergunta" : "Começo do texto"} maxLength={reviewing ? 1500 : draw ? 400 : photo ? 1200 : web ? 240 : model === "nexus-original-v1" ? 2000 : 12000} placeholder={draw ? "Descreva a cena, o estilo e as cores…" : photo ? "O que você quer saber sobre a imagem?" : !modelAvailable ? "Modelo desativado" : model === "nexus-code-static-v1" ? "Cole o código Python aqui..." : release ? "Pergunte ou peça um código..." : "Digite o começo do texto..."} value={input} onChange={event => setInput(event.target.value)} onKeyDown={keyDown} disabled={busy || !modelAvailable} rows={1} className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-white placeholder:text-zinc-500"/><button aria-label={draw ? "Gerar imagem" : model === "nexus-code-static-v1" ? "Analisar código" : release ? "Enviar pergunta" : "Gerar continuação"} onClick={send} disabled={busy || reading || !input.trim() || !modelAvailable} className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500 hover:bg-indigo-400"><Send size={18}/></button></div><p className="mt-2 text-center text-xs text-zinc-600">Enter envia · Shift+Enter quebra a linha · {draw ? "PNG salvo na conversa" : "Processamento local"}</p></div></div>
     </main>
   </div>;
 }

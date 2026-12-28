@@ -1,4 +1,12 @@
-# NexusAI 0.8.1
+# NexusAI 0.9
+
+Na versão 0.9, selecione **Planejar e revisar** para pedidos de texto de até 1.500 caracteres. O Qwen3.5 4B local produz um plano curto e recebe o rascunho e o pedido em uma segunda chamada. Só a resposta final é transmitida e salva com a pergunta original. A revisão é opcional, leva mais tempo e usa o mesmo modelo. Desative o botão para voltar a pesquisar, anexar ou gerar imagens. O catálogo mantém as versões anteriores.
+
+A revisão pode repetir erros. Em um pedido genérico sobre backup, a resposta interpretou uma simulação de cópia como prova de igualdade de conteúdo. A verificação proposta pelo chat precisa ser conferida antes de usar comandos reais. O teste específico para PowerShell verifica os comandos sugeridos e não os executa.
+
+No PowerShell, a partir de `nexusai-web`, rode `npm.cmd run build` e `.\start.ps1`. Abra http://127.0.0.1:3000. Em outro terminal na mesma pasta, use `npm.cmd run lint`, `npm.cmd test`, `py -3.12 -m unittest discover -s native_engine -p "test_*.py"`, `npm.cmd run test:real` e `py -3.12 -X utf8 scripts/check_review.py`. O último requer Playwright com Chromium. O teste real inclui pesquisa pública e exige internet nessa etapa.
+
+O [laboratório próprio](mini_llm_scratch/README.md) tem pesos separados do chat. Na prova de contagem com Python, o ajuste acertou 36/36 no formato conhecido e 4/36 após reformulação. Ainda não há evidência de compreensão geral.
 
 O uso está liberado sem créditos em todas as versões. Os saldos foram preservados no SQLite para compatibilidade. As recargas estão desativadas. O login continua protegendo o histórico individual.
 
