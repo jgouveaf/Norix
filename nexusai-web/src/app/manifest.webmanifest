@@ -1,0 +1,15 @@
+{
+  "name": "Nexus AI",
+  "short_name": "Nexus",
+  "start_url": "/app",
+  "display": "standalone",
+  "theme_color": "#00ff88",
+  "background_color": "#030806",
+  "icons": [
+    {
+      "src": "/nexus-hud.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

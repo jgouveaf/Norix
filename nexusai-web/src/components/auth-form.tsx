@@ -11,7 +11,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     const form = new FormData(event.currentTarget); const email = String(form.get("email") || ""); const password = String(form.get("password") || "");
     try {
       if (mode === "register") { const response = await fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: String(form.get("name") || ""), email, password }) }); if (!response.ok) throw new Error((await response.json()).error || "Não foi possível cadastrar."); }
-      const result = await signIn("credentials", { email, password, redirect: false }); if (result?.error) throw new Error("E-mail ou senha incorretos."); router.push("/"); router.refresh();
+      const result = await signIn("credentials", { email, password, redirect: false }); if (result?.error) throw new Error("E-mail ou senha incorretos."); router.push(new URLSearchParams(window.location.search).get("next")==="/app" ? "/app" : "/"); router.refresh();
     } catch (cause) { setError(cause instanceof TypeError ? "Sem conexão com o servidor local. Tente entrar novamente." : cause instanceof Error ? cause.message : "Ocorreu um erro."); } finally { setBusy(false); }
   }
   return <main className="flex min-h-screen items-center justify-center p-5"><div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#17181e] p-8 shadow-2xl">

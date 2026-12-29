@@ -218,3 +218,20 @@ Treinamos em CPU uma nova EmbeddingBag de 48 dimensões com pesos aleatórios pa
 Uma gramática confere os valores antes de calcular em centavos ou montar a função compra. O desconto percentual inteiro incide sobre o subtotal dos produtos e arredonda o desconto de meio centavo para cima. O frete vem depois. A divisão sem juros distribui a sobra de centavos pelas primeiras parcelas. Aceita nomes de item com uma palavra, vírgula decimal, até 99 parcelas e um valor de cada opção. Separe os dados com vírgula seguida de espaço. Para simular outro desconto ou frete, pergunte logo após a compra. A retomada no app usa mensagens de até 280 caracteres. Não há suporte a juros, cupons cumulativos ou contabilidade persistente nesta função.
 
 A suíte do laboratório passou em 51 testes. No caminho próprio, a 0.9.6 entregou 0/96 e a 0.9.7 entregou 96/96 funções com a interface compra esperada. São variações numéricas de um enunciado com dois produtos, quatro preços, quatro percentuais, dois fretes e três opções de parcelamento. Conferimos a soma das parcelas, o saldo e o total contra um cálculo independente em Decimal. Só os testes executam as funções geradas com entradas controladas. A comparação mede esse problema específico.
+
+
+## Nexus 0.9.8
+
+Dentro de mini_llm_scratch, treine uma única vez na instalação nova. Preserve os checkpoints anteriores.
+
+~~~powershell
+.\.venv\Scripts\python.exe -X utf8 -m src.lab098 train
+.\.venv\Scripts\python.exe -X utf8 -m src.lab098 evaluate
+.\.venv\Scripts\python.exe -X utf8 -m pytest -qs
+~~~
+
+O classificador de relações usa pesos aleatórios iniciais e o treinador compartilhado com a 0.9.6. O treino local em CPU teve 184 frases com variações de prefixo, 10 de validação e 20 de avaliação. A época 34 teve a menor perda de validação (0,20004). O classificador isolado acertou 18/20. Confundiu “ao menos 15” com menor que e “salve tudo” com ímpar. O interpretador restringe a gramática e tenta uma segunda leitura com sinônimos. Esses ajustes vieram após observar os erros. O teste de correção é uma regressão conhecida, sem alegação de generalização.
+
+A função atende verifica condições sobre inteiros. A função analisar devolve valores, quantidade, soma e média. O verificador compara cada expressão com um cálculo de referência na entrada e em valores de fronteira. Se a primeira expressão falhar, reconstrói a condição a partir da regra e verifica novamente. Uma segunda falha bloqueia o resultado. A revisão se limita aos próprios filtros e não executa código do usuário. Para novas condições, use até seis relações combinadas somente por “e” ou somente por “ou”. Uma consulta fora desse formato pode seguir para o motor anterior ou para o Qwen local.
+
+Nos testes controlados com três filtros, quatro limites, três números e dois conectivos, a 0.9.7 produziu 0/72 programas com a interface exigida e a 0.9.8 produziu 72/72. Cada programa foi executado em três listas e com um booleano inválido. Esses casos medem combinações de operações de um domínio restrito. Foram 59 testes do laboratório incluindo a recusa de uma expressão inválida injetada em teste. O checkpoint, o vocabulário e o relatório ficam em outputs/lab098 fora do Git.

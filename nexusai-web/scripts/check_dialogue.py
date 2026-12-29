@@ -31,10 +31,27 @@ try:
         assert req.post("/api/register",data=account).ok
         csrf = req.get("/api/auth/csrf").json()["csrfToken"]
         req.post("/api/auth/callback/credentials",form={**account,"csrfToken":csrf,"json":"true"})
-        page.goto("/")
+        page.goto("/app" if os.getenv("NEXUS_HUD") else "/")
         field = page.get_by_label("Pergunta", exact=True)
         expect(field).to_be_enabled(timeout=40000)
-        expect(page.get_by_label("Recurso NEXUS")).to_have_value("nexus-0.9.7")
+        expect(page.locator("select[aria-label=\"Recurso NEXUS\"]")).to_have_value("nexus-0.9.8")
+        if os.getenv("NEXUS_HUD"):
+            assert req.get("/manifest.webmanifest").json()["start_url"]=="/app"
+            expect(page.get_by_text("Pronto",exact=True)).to_be_visible()
+            page.screenshot(path=str(Path(os.environ["TEMP"])/"hud098.png"))
+            page.set_viewport_size({"width":390,"height":844})
+            assert page.evaluate("document.body.scrollWidth <= innerWidth")
+            page.get_by_role("button",name="Abrir menu").click()
+            expect(page.get_by_role("button",name="Novo chat")).to_be_visible()
+            page.get_by_role("button",name="Fechar menu").last.click()
+            page.wait_for_function("document.querySelector('aside').getBoundingClientRect().right <= 1")
+            page.screenshot(path=str(Path(os.environ["TEMP"])/"hud098-mobile.png"))
+            # Teste determinístico sem microphone ou pacote de fala instalado.
+            page.evaluate("() => {window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined}")
+            page.get_by_role("button",name="Falar",exact=True).click()
+            expect(page.locator(".nxpanel [role=alert]")).to_be_visible(timeout=10000)
+            page.get_by_role("button",name="Fechar aviso").click()
+            page.set_viewport_size({"width":1280,"height":720})
         body = ("A turma registrou o crescimento das plantas. " * 80 +
                 "A bióloga entregou o relatório na biblioteca. " +
                 "Os alunos prepararam a apresentação. " * 46)
@@ -62,6 +79,8 @@ try:
             ("Tenho 300 reais, comprei 3 livros de 42,90 e 2 cadernos de 15, desconto de 10%, frete de 12, em 3 parcelas. Quanto sobra?", "145,17"),
             ("E se o frete for 8 reais?", "149,17"),
             ("Agora em Python", "def compra("),
+            ("Na lista [12, 15, 18, 19], filtre múltiplos de 3 e ao menos 15", "[15, 18]"),
+            ("Agora em Python", "def analisar("),
         ]:
             field.fill(question)
             with page.expect_response("**/api/chat",timeout=90000) as reply:
@@ -74,7 +93,10 @@ try:
             print(expected, answer[:155],flush=True)
             assert messages[-1]["role"]=="assistant" and expected in answer and "pesos próprios" in answer
             expect(page.locator("main")).to_contain_text(expected.replace("**",""))
-        assert len(messages)==46 and "def avaliar_turma" in messages[-11]["content"] and "dict.fromkeys" in messages[-7]["content"] and "divmod" in answer and "frete=800" in answer
+        assert len(messages)==50 and "def avaliar_turma" in messages[-15]["content"] and "dict.fromkeys" in messages[-11]["content"] and "frete=800" in messages[-5]["content"] and "x >= 15" in answer
+        if os.getenv("NEXUS_HUD"):
+            expect(page.get_by_role("button",name="Ouvir",exact=True)).to_be_enabled()
+            page.screenshot(path=str(Path(os.environ["TEMP"])/"hud098-answer.png"))
         print("OK conversa direta")
         browser.close()
 

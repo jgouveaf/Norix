@@ -1,3 +1,4 @@
+import { reviewWarning } from "@/lib/review-warning";
 import { prepareImage } from "@/lib/vision";
 import { research, webPrompt, references } from "@/lib/research";
 import releases from "../../../../releases.json";
@@ -136,6 +137,13 @@ export async function POST(request: Request) {
         buffer += decoder.decode();
         if (buffer.trim()) await consume(buffer);
         if (!finished || (review && !answer.trim())) throw new Error("A conexão com o motor foi interrompida. Confira a conversa antes de tentar novamente.");
+        if (started && review && model === "nexus-0.9.8") {
+          const warning = reviewWarning(answer);
+          if (warning) {
+            answer += warning;
+            send({ type: "delta", text: warning });
+          }
+        }
         if (started && sources) {
           answer += sources;
           send({ type: "delta", text: sources });

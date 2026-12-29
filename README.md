@@ -1,3 +1,35 @@
+# NexusAI 0.9.8
+
+Entre em [Nexus HUD](http://127.0.0.1:3000/app) ou use [o chat clássico](http://127.0.0.1:3000/). O painel verde e âmbar é a primeira versão web do app. As duas interfaces usam o mesmo login, histórico, versões e motor. Ao trocar de interface, reabra a conversa pelo menu. O manifesto web aponta para /app e o servidor local precisa estar rodando.
+
+No HUD, Falar tenta ditar em português para o campo de texto. Revise antes de enviar. Ouvir lê até 2.500 caracteres da última resposta. Esses controles exigem reconhecimento local ou voz local pt-BR disponível no navegador. O Chromium de teste validou o aviso de indisponibilidade com a API desativada. Captura, reprodução física e instalação como aplicativo independente não foram validadas.
+
+Teste “Na lista [12, 15, 18, 19], filtre múltiplos de 3 e ao menos 15”. Depois peça “Agora em Python”. O motor próprio confere os operadores nos limites, pode reconstruir uma condição e gera duas funções. A autocorreção se restringe a filtros numéricos. A Nexus ainda usa Qwen local para pedidos gerais e SD-Turbo para imagens. Consulte o [guia do laboratório](mini_llm_scratch/README.md) para treinar lab098 e os pesos anteriores em outra instalação.
+
+Com as dependências e o banco da instalação existente, use PowerShell na raiz do projeto.
+
+~~~powershell
+cd nexusai-web
+npm.cmd run build
+.\start.ps1
+~~~
+
+Em outro terminal, na pasta nexusai-web, rode os comandos abaixo. Os testes de navegador usam bancos temporários e exigem Playwright e Chromium. O teste de imagem exige o ambiente local do SD-Turbo.
+
+~~~powershell
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 -m unittest discover -s native_engine -p "test_*.py"
+$env:NEXUS_HUD="1"
+py -3.12 -X utf8 scripts/check_dialogue.py
+$env:NEXUS_TEST_SONIC="1"
+$env:NEXUS_TEST_OUTPUT=Join-Path $env:TEMP "nexus098-final.png"
+py -3.12 -X utf8 scripts/check_generation.py
+node scripts/check-png098.mjs $env:NEXUS_TEST_OUTPUT
+~~~
+
+Passaram 19 testes do servidor, incluindo o caminho de lógica sem Qwen, e 25 interações no painel. Inspecionamos a interface em 1280 × 720 e 390 × 844. O teste de imagem no chat clássico levou 77,33 s e 8,25 s com reuso. Conferimos download, histórico, isolamento, exclusão e saldo zero. O renderizador usa compressão PNG nível 2. O servidor valida os pixels e guarda o PNG original. Na simulação isolada com Sharp e dez medições, a mediana caiu de 97 para 54 ms com pixels idênticos. Esse teste simula a codificação com Sharp em vez da biblioteca Pillow usada pelo renderizador e não mede a inferência na GPU.
+
+Em Planejar e revisar, se a resposta mencionar Copy-Item seguido de -Force, a 0.9.8 acrescenta um alerta sobre sobrescrita. É uma checagem textual específica e pode alertar mesmo quando a resposta já faz a ressalva. Rode node --import tsx scripts/check-review098.ts e npm.cmd run test:real em nexusai-web para verificar a regra e a integração. O último teste usa o modelo aberto local e busca web.
+
 # NexusAI 0.9.7
 
 Abra http://127.0.0.1:3000 e selecione Nexus 0.9.7. Teste no mesmo chat.

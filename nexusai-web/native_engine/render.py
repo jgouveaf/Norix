@@ -27,7 +27,7 @@ def generate(job, pipe):
     if image.convert("L").getextrema()[1] < 2:
         raise RuntimeError("Falha na decodificação")
     buf = io.BytesIO()
-    image.save(buf, format="PNG")
+    image.save(buf, format="PNG", compress_level=2)
     torch.cuda.empty_cache()
     return pipe, buf.getvalue()
 

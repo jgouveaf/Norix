@@ -157,11 +157,13 @@ try {
     assert((await (await api("/api/me")).json()).credits === 100, "Cobrou sem fontes");
     assert((await search({review:true, web:false})).status === 400, "Revisão em versão antiga");
     assert((await search({review:true, model:"nexus-0.9"})).status === 400, "Revisão com web");
-    assert(models.includes("nexus-0.9") && models.includes("nexus-0.9.1") && models.includes("nexus-0.9.2") && models.includes("nexus-0.9.3") && models.includes("nexus-0.9.4") && models.includes("nexus-0.9.5") && models.includes("nexus-0.9.6") && models.includes("nexus-0.9.7"), "Catálogo 0.9 incompleto");
-    const ownAnswer = await ask("Tenho 325 reais para gastar", "nexus-0.9.7");
-    assert(ownAnswer.includes("pesos próprios") && ownAnswer.includes("325,00"), "Falha no contexto nativo 0.9.7");
-    const revised = await ask("No Windows PowerShell, como copiar um arquivo para uma pasta vazia e comparar o conteúdo por SHA256 sem alterar o original?", "nexus-0.9.7", undefined, false, true);
+    assert(models.includes("nexus-0.9") && models.includes("nexus-0.9.1") && models.includes("nexus-0.9.2") && models.includes("nexus-0.9.3") && models.includes("nexus-0.9.4") && models.includes("nexus-0.9.5") && models.includes("nexus-0.9.6") && models.includes("nexus-0.9.7") && models.includes("nexus-0.9.8"), "Catálogo 0.9 incompleto");
+    const ownAnswer = await ask("Tenho 325 reais para gastar", "nexus-0.9.8");
+    assert(ownAnswer.includes("pesos próprios") && ownAnswer.includes("325,00"), "Falha no contexto nativo 0.9.8");
+    const revised = await ask("No Windows PowerShell, como copiar um arquivo para uma pasta vazia e comparar o conteúdo por SHA256 sem alterar o original?", "nexus-0.9.8", undefined, false, true);
     console.log(revised);
+    if (/Copy-Item/i.test(revised) && /-Force\b/i.test(revised))
+      assert(revised.includes("não impede sobrescrita"), "Faltou o aviso de sobrescrita");
     assert(/verifica|confer|compar/i.test(revised) && /Copy-Item/i.test(revised) && /Get-FileHash/i.test(revised) && /SHA-?256/i.test(revised) && !/Remove-Item|rsync/i.test(revised), "Plano sem verificação");
     const webAnswer = await ask("Quem foi Santos Dumont?",model,undefined,true);
     console.log(webAnswer);
