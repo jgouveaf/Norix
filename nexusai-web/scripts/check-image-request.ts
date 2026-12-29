@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { imageRequest } from "../src/lib/image-request";
 
 const cases = [
+  ["Crie a imagem do Sonic","square","natural"],
   ["Manda uma imagem de um gato","square","natural"],
   ["Cê consegue fazer uma foto de uma moto?","square","photo"],
   ["Me faz uma imagem realista de um barco","square","photo"],

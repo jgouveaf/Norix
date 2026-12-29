@@ -27,8 +27,9 @@ const worker = new ImageWorker();
 // O SD-Turbo entende melhor inglês. Preserve o pedido original no histórico.
 async function describe(model: string, prompt: string, signal: AbortSignal) {
   // Descrições simples não precisam iniciar o modelo de conversa.
-  const sceneText = prompt.trim().replace(/^(?:(?:cê|você|vc|tu) )?(?:(?:pode|consegue|poderia) )?(?:me )?(?:manda|mande|cria|crie|gera|gere|faz|faça|fazer|criar|gerar)\s+(?:uma? )?(?:imagem|foto|desenho|ilustração)\s+(?:(?:horizontal|vertical|em guache|em pixel art|realista|pra mim|de|do|da|um|uma)\s+)*/iu,"").replace(/[?!.]+$/,"").trim();
+  const sceneText = prompt.trim().replace(/^(?:(?:cê|você|vc|tu) )?(?:(?:pode|consegue|poderia) )?(?:me )?(?:manda|mande|cria|crie|gera|gere|faz|faça|fazer|criar|gerar)\s+(?:(?:uma?|a|o) )?(?:imagem|foto|desenho|ilustração)\s+(?:(?:horizontal|vertical|em guache|em pixel art|realista|pra mim|de|do|da|um|uma)\s+)*/iu,"").replace(/[?!.]+$/,"").trim();
   const dictionary: Record<string,string> = {
+    "sonic":"Sonic the Hedgehog, blue hedgehog with red shoes and white gloves",
     "gato":"cat","cachorro":"dog","moto":"motorcycle","barco":"boat","farol":"lighthouse",
     "vermelho":"red","vermelha":"red","azul":"blue","verde":"green","cabana":"cabin",
     "numa":"on a","ilha":"island","rochosa":"rocky","na":"in the","neve":"snow",
