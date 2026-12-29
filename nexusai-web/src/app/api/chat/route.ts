@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   let upstream: Response;
   try {
     const openModel = releases.some(row => row.id === model);
-    const contextual = model === "nexus-0.9.5" && !review && !web && !image && !attachment;
+    const contextual = releases.some(row=>row.id===model && row.contextual) && !review && !web && !image && !attachment;
     const history = openModel && !image && !web && !attachment && chat.model === model
       ? await prisma.message.findMany({ where: { chatId }, orderBy: { createdAt: "desc" }, take: contextual ? 32 : 8, select: { role: true, content: true } })
       : [];

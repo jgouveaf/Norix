@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { imageRequest } from "../src/lib/image-request";
 
 const cases = [
+  ["Manda uma imagem de um gato","square","natural"],
+  ["Cê consegue fazer uma foto de uma moto?","square","photo"],
+  ["Me faz uma imagem realista de um barco","square","photo"],
   ["Crie uma imagem de um gato", "square", "natural"],
   ["Nexus, desenha um dragão", "square", "natural"],
   ["Você pode gerar uma foto vertical de um cachorro?", "portrait", "photo"],
@@ -17,6 +20,7 @@ for (const [text, format, style] of cases)
   assert.deepEqual(imageRequest(text), {format, style, steps:4}, text);
 
 const chat = [
+  "Manda uma foto pelo WhatsApp",
   "Como criar uma imagem?", "Não desenhe nada", "Me explique como gerar imagens",
   "Crie um código para gerar uma imagem", "Gere uma imagem Docker",
   "Faça uma imagem em Python", "O que é uma fotografia?", "Desenhe um sistema de dados",

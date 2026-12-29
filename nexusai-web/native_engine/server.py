@@ -25,13 +25,16 @@ def dialogue_ready():
     return all((LAB / "outputs/lab094" / name).is_file() for name in ("best.pt", "vocab.json"))
 
 
-def native_reply(history, prior_text=None, recent=None):
+def native_reply(history, prior_text=None, recent=None, compose=False):
     from mini_llm_scratch.src.dialogue import respond
     previous = next((m.get("content","") for m in reversed(history[:-1]) if m.get("role")=="user"), "")
     if isinstance(prior_text,str) and len(prior_text)<=12000:
         previous = prior_text
     if isinstance(recent,list) and all(isinstance(t,str) and len(t)<=280 for t in recent):
-        from mini_llm_scratch.src.context095 import reply
+        if compose:
+            from mini_llm_scratch.src.compose096 import reply
+        else:
+            from mini_llm_scratch.src.context095 import reply
         return reply(history[-1]["content"], recent[-16:], previous if isinstance(previous,str) else "")
     return respond(history[-1]["content"], previous if isinstance(previous, str) else "")
 
@@ -84,6 +87,8 @@ class Handler(BaseHTTPRequestHandler):
                 models.append({"name":"nexus-0.9.4", "label":"Nexus 0.9.4 · própria"})
             if dialogue_ready() and all((LAB / "outputs/lab095" / name).is_file() for name in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.5" for m in models):
                 models.append({"name":"nexus-0.9.5","label":"Nexus 0.9.5 · própria"})
+            if dialogue_ready() and all((LAB / "outputs" / lab / name).is_file() for lab in ("lab095","lab096") for name in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.6" for m in models):
+                models.append({"name":"nexus-0.9.6","label":"Nexus 0.9.6 · própria"})
             return self.reply(200, {"models": models})
         if self.path == "/api/health":
             return self.reply(200, {"status": "ready", "model": MODEL_ID, "engine": "pytorch-local"})
@@ -144,7 +149,7 @@ class Handler(BaseHTTPRequestHandler):
                 if native_mode and not diagnosis and dialogue_ready():
                     try:
                         recent = request.get("recent") if RELEASES[model_id].get("contextual") else None
-                        own = native_reply(history, request.get("priorText"), recent)
+                        own = native_reply(history, request.get("priorText"), recent, RELEASES[model_id].get("compose",False))
                     except (OSError, RuntimeError, ValueError, ImportError, KeyError):
                         self.log_message("Modelo próprio indisponível. Usando motor geral.")
                 if facts and not own:

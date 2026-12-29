@@ -1,3 +1,34 @@
+# NexusAI 0.9.6
+
+Abra http://127.0.0.1:3000 e escolha Nexus 0.9.6 no chat. Experimente “Na lista [4, 2, 2, 7], pegue os pares, remova duplicados e some” e depois “Agora em Python”. Outro exemplo é “Qual é a média dos pares na lista [8, 2, 3]?”.
+
+A Nexus classifica operações com pesos próprios e combina os resultados com regras de português e um gerador de funções Python. O chat calcula com um interpretador de operações permitidas e verifica a sintaxe da função sem executá-la. O servidor resolveu o exemplo em dois turnos com o Qwen desativado. Fora desse domínio ainda pode recorrer ao Qwen local, identificado na resposta. Para restringir o texto aos modelos próprios, configure NEXUS_ENABLE_OPEN_MODEL=0 antes de iniciar. A geração de imagens continua usando pesos de terceiros do SD-Turbo local.
+
+Para imagens, escreva “Manda uma imagem horizontal em guache de um farol vermelho numa ilha rochosa ao pôr do sol”. Cenas com vocabulário simples têm tradução direta. Outras podem usar o modelo de texto local para a tradução. No Chromium, duas gerações de 640 × 384 levaram 137,72 s na partida e 14,44 s com o gerador carregado. A primeira imagem pode demorar. Conferimos o PNG, a persistência, o isolamento entre contas e a exclusão, inclusive com saldo zero.
+
+Na instalação existente use os pesos em mini_llm_scratch/outputs. Em outra instalação siga o [guia do laboratório](mini_llm_scratch/README.md) para preparar lab094, lab095 e lab096. Os pesos ficam fora do Git. Com as dependências locais prontas, no PowerShell rode
+
+~~~powershell
+cd nexusai-web
+npm.cmd run build
+.\start.ps1
+~~~
+
+Em outro terminal, dentro de nexusai-web, estes comandos passaram na 0.9.6. Os testes de navegador precisam de Playwright com Chromium. O teste real completo também usa Qwen e pesquisa web.
+
+~~~powershell
+npm.cmd run lint
+npm.cmd test
+npm.cmd run test:real
+node --import tsx scripts/check-worker.ts
+node --import tsx scripts/check-image-request.ts
+..\mini_llm_scratch\.venv\Scripts\python.exe -m unittest discover -s native_engine -p "test_*.py"
+py -3.12 -X utf8 scripts/check_dialogue.py
+py -3.12 -X utf8 scripts/check_generation.py
+~~~
+
+Foram 19 testes do motor, 20 interações no mesmo chat e 24 verificações de classificação entre texto e imagem. Os resultados de programação estão no guia do laboratório.
+
 # NexusAI 0.9.5
 
 A 0.9.5 usa a conversa normal. Na página http://127.0.0.1:3000 escolha Nexus 0.9.5 em Recurso NEXUS e experimente estas sequências.

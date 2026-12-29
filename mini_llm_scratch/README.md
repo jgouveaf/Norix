@@ -183,3 +183,21 @@ O novo decodificador GRU começou com pesos aleatórios, semente 905, vocabulár
 Em seis conversas dirigidas às funções implementadas, o teste compara a resposta local das duas versões com uma substring esperada por turno. A 0.9.4 produziu 6 acertos locais e 26 pedidos sem resposta própria. A 0.9.5 produziu 29 acertos e 3 pedidos sem resposta própria. Estes três foram escolhidos fora do escopo. Não houve chamadas ao Qwen no comparador. Trata-se de cobertura nos exemplos previstos, sem estimativa de redução no uso geral. O ganho combina treinamento, seleção por regras, cálculo e reconstrução do contexto. O teste não demonstra programação livre, compreensão geral ou raciocínio financeiro.
 
 Arquivos locais em outputs/lab095 incluem best.pt, vocab.json, report.json e comparison.json. A avaliação direta é separada da avaliação do chat com regras. Os pesos e os relatórios ficam fora do Git.
+
+
+## Nexus 0.9.6
+
+No PowerShell dentro de mini_llm_scratch, com PyTorch e pytest instalados no ambiente e os pesos 0.9.4 e 0.9.5 disponíveis, execute a primeira linha só em instalação nova. O treino recusa sobrescrever outputs/lab096.
+
+~~~powershell
+.\.venv\Scripts\python.exe -X utf8 -m src.lab096 train
+.\.venv\Scripts\python.exe -X utf8 -m src.lab096 evaluate
+.\.venv\Scripts\python.exe -X utf8 -m pytest -q -s tests/test_compose096.py
+.\.venv\Scripts\python.exe -X utf8 -m pytest -q
+~~~
+
+O classificador EmbeddingBag de 48 dimensões começa com pesos aleatórios. Aprende 14 operações e uma classe residual. Usamos 272 exemplos com variações de prefixo, 15 de validação e 30 frases de teste. A época 47 teve a menor perda de validação (0,03368). O teste do classificador isolado deu 25/30. Houve confusões em comparações com zero e na direção da ordenação. O vocabulário, os pesos e as previsões ficam em vocab.json, best.pt e report.json. As regras do interpretador foram revistas após observar erros, portanto as frases de diagnóstico não são um teste cego do sistema completo.
+
+A prova de composição usa quatro filtros, três transformações, três agregações e duas ordens. Nenhum programa completo entrou no treino desse classificador. A 0.9.5 entregou 0/72 funções com a interface processar(numeros) e a 0.9.6 entregou 72/72. Cada uma passou em quatro listas fixas, totalizando 288 execuções. Só o teste executa essas funções com dados controlados. A comparação cobre a interface definida e os caminhos próprios, sem Qwen. Não mede competência geral em Python nem garante compreensão de frases livres. A suíte do laboratório passou em 40 testes.
+
+A entrada aceita listas explícitas de 1 a 60 inteiros de até seis dígitos e até sete operações. A ordem importa. O interpretador limita intermediários a 10^18, mostra médias exatas como frações e avisa sobre média sem elementos. A função Python usa divisão comum e lança ValueError nesse caso. O contexto de listas considera até cinco mensagens recentes do usuário, com até 280 caracteres por mensagem no histórico do app. Pedidos mais complexos podem exigir reformulação.

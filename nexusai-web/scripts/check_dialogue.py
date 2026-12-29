@@ -34,7 +34,7 @@ try:
         page.goto("/")
         field = page.get_by_label("Pergunta", exact=True)
         expect(field).to_be_enabled(timeout=40000)
-        expect(page.get_by_label("Recurso NEXUS")).to_have_value("nexus-0.9.5")
+        expect(page.get_by_label("Recurso NEXUS")).to_have_value("nexus-0.9.6")
         body = ("A turma registrou o crescimento das plantas. " * 80 +
                 "A bióloga entregou o relatório na biblioteca. " +
                 "Os alunos prepararam a apresentação. " * 46)
@@ -57,6 +57,8 @@ try:
             ("Crie um programa em Python para notas", "def analisar_notas"),
             ("Agora para a turma inteira", "def avaliar_turma"),
             ("Inclua testes", "def testar_notas"),
+            ("Na lista [4, 2, 2, 7], pegue os pares, remova duplicados e some", "resultado é **6**"),
+            ("Agora em Python", "return sum(dados)"),
         ]:
             field.fill(question)
             with page.expect_response("**/api/chat",timeout=90000) as reply:
@@ -68,8 +70,8 @@ try:
             answer = messages[-1]["content"]
             print(expected, answer[:155],flush=True)
             assert messages[-1]["role"]=="assistant" and expected in answer and "pesos próprios" in answer
-            expect(page.locator("main")).to_contain_text(expected)
-        assert len(messages)==36 and "def avaliar_turma" in answer and "def analisar_notas" in answer
+            expect(page.locator("main")).to_contain_text(expected.replace("**",""))
+        assert len(messages)==40 and "def avaliar_turma" in messages[-5]["content"] and "dict.fromkeys" in answer
         print("OK conversa direta")
         browser.close()
 

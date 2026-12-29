@@ -60,7 +60,7 @@ try:
         expect(field).to_be_enabled(timeout=30000)
         expect(page.get_by_role("button",name="Criar imagem",exact=True)).to_have_count(0)
         expect(page.get_by_label("Formato")).to_have_count(0)
-        field.fill("Crie uma imagem horizontal em guache de um farol vermelho numa ilha rochosa ao pôr do sol")
+        field.fill("Manda uma imagem horizontal em guache de um farol vermelho numa ilha rochosa ao pôr do sol")
         started = time.monotonic()
         print("Renderizando",flush=True)
         with page.expect_response(lambda r:r.url.endswith("/api/images"),timeout=330000) as result:
@@ -70,7 +70,7 @@ try:
         payload = response.request.post_data_json
         output = response.json()
         assert output["credits"] == 0
-        assert req.get("/api/chats/"+payload["chatId"]).json()["chat"]["model"] == "nexus-0.9.5"
+        assert req.get("/api/chats/"+payload["chatId"]).json()["chat"]["model"] == "nexus-0.9.6"
         print(f"Tempo no chat: {time.monotonic()-started:.2f} s",flush=True)
         assert "Guache" in output["message"]["content"] and "2 passos" in output["message"]["content"]
         url = "/api/images?id="+output["message"]["id"]
@@ -89,7 +89,7 @@ try:
             Path(os.environ["NEXUS_TEST_OUTPUT"]).write_bytes(raw)
         print("PNG",len(raw),image.size,flush=True)
         assert response.headers["x-nexus-renderer"] == "cold"
-        second = "Crie uma imagem horizontal em guache de uma cabana azul na neve"
+        second = "Manda uma imagem horizontal em guache de uma cabana azul na neve"
         field.fill(second)
         started = time.monotonic()
         with page.expect_response(lambda r:r.url.endswith("/api/images"),timeout=360000) as result:
@@ -103,7 +103,7 @@ try:
         assert raw2 != raw and Image.open(io.BytesIO(raw2)).size == (640,384)
         expect(link).to_have_count(2)
         page.reload()
-        page.get_by_text("Crie uma imagem horizontal",exact=False).first.click(timeout=20000)
+        page.get_by_text("Manda uma imagem horizontal",exact=False).first.click(timeout=20000)
         expect(link).to_have_count(2,timeout=20000)
         other = browser.new_context(base_url=base).request
         assert other.get(url).status == 401
