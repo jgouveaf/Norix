@@ -1,3 +1,28 @@
+# NexusAI 0.9.7
+
+Abra http://127.0.0.1:3000 e selecione Nexus 0.9.7. Teste no mesmo chat.
+
+1. “Tenho 300 reais, comprei 3 livros de 42,90 e 2 cadernos de 15, desconto de 10%, frete de 12, em 3 parcelas. Quanto sobra?”
+2. “E se o frete for 8 reais?”
+3. “Agora em Python”
+
+O saldo passa de R$ 145,17 para R$ 149,17 na simulação. A função usa o frete simulado de 800 centavos. A Nexus combina pesos próprios, regras de interpretação, cálculo inteiro e montagem de Python. A prova em Chromium passou com 23 interações e o servidor respondeu à compra e ao pedido de código com Qwen desativado em teste separado. Pedidos gerais continuam podendo usar Qwen local. Veja [treino, avaliação e limitações](mini_llm_scratch/README.md). Em uma nova instalação, treine também lab097 antes de iniciar o app seguindo as instruções da 0.9.6.
+
+### Imagens locais
+
+O SD-Turbo continua instalado no disco D. A versão 0.9.7 ajusta o enquadramento de algumas descrições no estilo livre. Na GTX 1660 Ti com memória disponível, o renderizador compartilhado usa a atenção padrão do PyTorch. A configuração anterior continua disponível automaticamente com pouca memória ou em outras arquiteturas. Em nexusai-web, com o ambiente local já instalado, estes comandos reproduzem a medição e o teste do chat.
+
+~~~powershell
+& D:/NEXUS-runtime/image-venv/Scripts/python.exe -X utf8 -m native_engine.benchmark097
+$env:NEXUS_TEST_SONIC = "1"
+py -3.12 -X utf8 scripts/check_generation.py
+Remove-Item Env:NEXUS_TEST_SONIC
+~~~
+
+Em duas rodadas com o farol, semente 9701, 512 × 512 e dois passos, o tempo de renderização após carregar os pesos foi de 7,83 / 7,58 / 7,17 / 6,75 s com atenção fatiada e 7,00 / 7,49 / 6,86 / 6,97 s com atenção padrão. A média caiu de 7,33 para 7,08 s. Houve uma medição mais lenta. O pico de alocação CUDA reportado pelo PyTorch foi de 778 MiB em ambos, excluindo RAM e outros processos. A amostra pequena não garante ganho em cada imagem. O primeiro carregamento pode levar minutos.
+
+Para comparar visualmente os prompts do Sonic usando as sementes 9701 e 9702, acrescente --character ao comando de benchmark. Os PNGs ficam em %TEMP%. Inspecionamos versões com enquadramento forçado, descrição de roupas, estilo cartoon e nome curto. As três primeiras geraram erros de anatomia ou calçados nas amostras. A descrição curta preservou os dois braços e as duas pernas nas duas sementes testadas. Ela foi escolhida com base nessas imagens, portanto essa observação não mede generalização. O app continua usando sementes aleatórias. Quatro passos continuam opcionais quando o pedido inclui “alta qualidade”.
+
 # NexusAI 0.9.6
 
 Abra http://127.0.0.1:3000 e escolha Nexus 0.9.6 no chat. Experimente “Na lista [4, 2, 2, 7], pegue os pares, remova duplicados e some” e depois “Agora em Python”. Outro exemplo é “Qual é a média dos pares na lista [8, 2, 3]?”.

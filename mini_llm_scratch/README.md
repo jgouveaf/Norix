@@ -201,3 +201,20 @@ O classificador EmbeddingBag de 48 dimensões começa com pesos aleatórios. Apr
 A prova de composição usa quatro filtros, três transformações, três agregações e duas ordens. Nenhum programa completo entrou no treino desse classificador. A 0.9.5 entregou 0/72 funções com a interface processar(numeros) e a 0.9.6 entregou 72/72. Cada uma passou em quatro listas fixas, totalizando 288 execuções. Só o teste executa essas funções com dados controlados. A comparação cobre a interface definida e os caminhos próprios, sem Qwen. Não mede competência geral em Python nem garante compreensão de frases livres. A suíte do laboratório passou em 40 testes.
 
 A entrada aceita listas explícitas de 1 a 60 inteiros de até seis dígitos e até sete operações. A ordem importa. O interpretador limita intermediários a 10^18, mostra médias exatas como frações e avisa sobre média sem elementos. A função Python usa divisão comum e lança ValueError nesse caso. O contexto de listas considera até cinco mensagens recentes do usuário, com até 280 caracteres por mensagem no histórico do app. Pedidos mais complexos podem exigir reformulação.
+
+
+## Nexus 0.9.7
+
+Em mini_llm_scratch, mantenha os checkpoints anteriores. O treino recusa sobrescrever outputs/lab097. A primeira linha só precisa ser executada em uma instalação nova.
+
+~~~powershell
+.\.venv\Scripts\python.exe -X utf8 -m src.lab097 train
+.\.venv\Scripts\python.exe -X utf8 -m src.lab097 evaluate
+.\.venv\Scripts\python.exe -X utf8 -m pytest -qs
+~~~
+
+Treinamos em CPU uma nova EmbeddingBag de 48 dimensões com pesos aleatórios para classificar trechos de problemas de compra. São seis classes (produto, orçamento, desconto, frete, parcelamento e outros). Os 148 exemplos incluem variações de prefixo. A validação de seis frases escolheu a época 50, com perda de 0,00119. O classificador acertou 18 de 18 frases separadas. É uma amostra pequena com vocabulário próximo do treino. Os arquivos locais são best.pt, vocab.json e report.json.
+
+Uma gramática confere os valores antes de calcular em centavos ou montar a função compra. O desconto percentual inteiro incide sobre o subtotal dos produtos e arredonda o desconto de meio centavo para cima. O frete vem depois. A divisão sem juros distribui a sobra de centavos pelas primeiras parcelas. Aceita nomes de item com uma palavra, vírgula decimal, até 99 parcelas e um valor de cada opção. Separe os dados com vírgula seguida de espaço. Para simular outro desconto ou frete, pergunte logo após a compra. A retomada no app usa mensagens de até 280 caracteres. Não há suporte a juros, cupons cumulativos ou contabilidade persistente nesta função.
+
+A suíte do laboratório passou em 51 testes. No caminho próprio, a 0.9.6 entregou 0/96 e a 0.9.7 entregou 96/96 funções com a interface compra esperada. São variações numéricas de um enunciado com dois produtos, quatro preços, quatro percentuais, dois fretes e três opções de parcelamento. Conferimos a soma das parcelas, o saldo e o total contra um cálculo independente em Decimal. Só os testes executam as funções geradas com entradas controladas. A comparação mede esse problema específico.

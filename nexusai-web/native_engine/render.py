@@ -47,7 +47,12 @@ def load_pipeline(torch):
     if torch.cuda.get_device_capability() == (7, 5):
         pipe.to(dtype=torch.float32)
     pipe.set_progress_bar_config(disable=True)
-    pipe.enable_attention_slicing()
+    # SDPA evita o custo do fatiamento na GTX 1660 Ti. Preserve o caminho
+    # anterior em outras placas ou quando faltar espaço para o pico medido.
+    if (torch.cuda.get_device_capability() != (7, 5)
+            or torch.cuda.mem_get_info()[0] < 2100 * 1024**2
+            or not hasattr(torch.nn.functional, "scaled_dot_product_attention")):
+        pipe.enable_attention_slicing()
     pipe.vae.enable_tiling()
     if pipe.unet.dtype == torch.float32 or torch.cuda.mem_get_info()[0] < 3900 * 1024**2:
         pipe.enable_sequential_cpu_offload()

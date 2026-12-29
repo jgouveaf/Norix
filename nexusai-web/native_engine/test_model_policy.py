@@ -31,7 +31,7 @@ class OwnWeightsPolicyTests(unittest.TestCase):
                     patch("native_engine.server.open_stream") as external:
                 with urlopen(Request(base + "/api/tags", headers=headers)) as response:
                     names = [item["name"] for item in json.load(response)["models"]]
-                self.assertEqual([n for n in names if n not in ("nexus-escola-0.9.3","nexus-0.9.4","nexus-0.9.5","nexus-0.9.6")], ["nexus-original-v1", "nexus-code-static-v1"])
+                self.assertEqual([n for n in names if n not in ("nexus-escola-0.9.3","nexus-0.9.4","nexus-0.9.5","nexus-0.9.6","nexus-0.9.7")], ["nexus-original-v1", "nexus-code-static-v1"])
                 with patch("native_engine.server.school_answer", return_value="42") as local:
                     data = {"model":"nexus-escola-0.9.3","messages":[{"role":"user","content":"40 + 2"}]}
                     with urlopen(Request(base + "/api/chat", data=json.dumps(data).encode(), headers=headers)) as result:
@@ -70,6 +70,14 @@ class OwnWeightsPolicyTests(unittest.TestCase):
                                 "messages":[{"role":"user","content":text}]}
                         request = Request(base+"/api/chat",data=json.dumps(data).encode(),headers=headers)
                         with urlopen(request) as response:
+                            self.assertEqual(response.headers["X-Nexus-Source"],"native")
+                            self.assertIn(expected,response.read().decode())
+                if "nexus-0.9.7" in names:
+                    task = "3 livros de 42,90 e 2 cadernos de 15, desconto de 10%, frete de 12, em 3 parcelas"
+                    for text,recent,expected in [(task,[], "154,83"),("Agora em Python",[task],"def compra(")]:
+                        data = {"model":"nexus-0.9.7","plain":True,"recent":recent,
+                                "messages":[{"role":"user","content":text}]}
+                        with urlopen(Request(base+"/api/chat",data=json.dumps(data).encode(),headers=headers)) as response:
                             self.assertEqual(response.headers["X-Nexus-Source"],"native")
                             self.assertIn(expected,response.read().decode())
                 available.assert_not_called()

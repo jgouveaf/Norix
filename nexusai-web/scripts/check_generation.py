@@ -64,6 +64,14 @@ try:
         title = "Crie a imagem do Sonic" if sonic else "Manda uma imagem horizontal em guache de um farol vermelho numa ilha rochosa ao pôr do sol"
         size = (512,512) if sonic else (640,384)
         if sonic:
+            # Sementes fixas só no teste para comparar as mesmas cenas entre versões.
+            seeds = iter([9701,9702])
+            def fixed_seed(route):
+                import json
+                payload = route.request.post_data_json
+                assert "seed" not in payload
+                route.continue_(post_data=json.dumps({**payload,"seed":next(seeds)}))
+            page.route("**/api/images", fixed_seed)
             review = page.get_by_role("button",name="Planejar e revisar",exact=True)
             review.click()
         field.fill(title)
@@ -79,7 +87,7 @@ try:
         payload = response.request.post_data_json
         output = response.json()
         assert output["credits"] == 0
-        assert req.get("/api/chats/"+payload["chatId"]).json()["chat"]["model"] == "nexus-0.9.6"
+        assert req.get("/api/chats/"+payload["chatId"]).json()["chat"]["model"] == "nexus-0.9.7"
         print(f"Tempo no chat: {time.monotonic()-started:.2f} s",flush=True)
         assert (sonic or "Guache" in output["message"]["content"]) and "2 passos" in output["message"]["content"]
         url = "/api/images?id="+output["message"]["id"]
@@ -111,6 +119,7 @@ try:
         again = result.value
         assert again.url.endswith("/api/images") and again.ok, again.text()
         if sonic:
+            page.unroute("**/api/images", fixed_seed)
             expect(web).to_have_attribute("aria-pressed","false")
         assert again.headers["x-nexus-renderer"] == "warm"
         print(f"Reuso no chat: {time.monotonic()-started:.2f} s",flush=True)

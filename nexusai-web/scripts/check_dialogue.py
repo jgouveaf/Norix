@@ -34,7 +34,7 @@ try:
         page.goto("/")
         field = page.get_by_label("Pergunta", exact=True)
         expect(field).to_be_enabled(timeout=40000)
-        expect(page.get_by_label("Recurso NEXUS")).to_have_value("nexus-0.9.6")
+        expect(page.get_by_label("Recurso NEXUS")).to_have_value("nexus-0.9.7")
         body = ("A turma registrou o crescimento das plantas. " * 80 +
                 "A bióloga entregou o relatório na biblioteca. " +
                 "Os alunos prepararam a apresentação. " * 46)
@@ -59,6 +59,9 @@ try:
             ("Inclua testes", "def testar_notas"),
             ("Na lista [4, 2, 2, 7], pegue os pares, remova duplicados e some", "resultado é **6**"),
             ("Agora em Python", "return sum(dados)"),
+            ("Tenho 300 reais, comprei 3 livros de 42,90 e 2 cadernos de 15, desconto de 10%, frete de 12, em 3 parcelas. Quanto sobra?", "145,17"),
+            ("E se o frete for 8 reais?", "149,17"),
+            ("Agora em Python", "def compra("),
         ]:
             field.fill(question)
             with page.expect_response("**/api/chat",timeout=90000) as reply:
@@ -71,7 +74,7 @@ try:
             print(expected, answer[:155],flush=True)
             assert messages[-1]["role"]=="assistant" and expected in answer and "pesos próprios" in answer
             expect(page.locator("main")).to_contain_text(expected.replace("**",""))
-        assert len(messages)==40 and "def avaliar_turma" in messages[-5]["content"] and "dict.fromkeys" in answer
+        assert len(messages)==46 and "def avaliar_turma" in messages[-11]["content"] and "dict.fromkeys" in messages[-7]["content"] and "divmod" in answer and "frete=800" in answer
         print("OK conversa direta")
         browser.close()
 

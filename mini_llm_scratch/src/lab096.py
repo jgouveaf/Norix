@@ -31,32 +31,32 @@ DATA = {
 LABELS = tuple(DATA)
 
 
-def rows(split):
-    for i, variants in enumerate(DATA.values()):
+def rows(split, data=DATA):
+    for i, variants in enumerate(data.values()):
         for text in variants[split].split("|"):
             for prefix in (["","agora ","depois ","por favor "] if split==0 else [""]):
                 yield prefix+text, i
 
 
-def model(size):
-    return nn.Sequential(nn.EmbeddingBag(size+1,48,padding_idx=0),nn.Linear(48,len(LABELS)))
+def model(size, labels=LABELS):
+    return nn.Sequential(nn.EmbeddingBag(size+1,48,padding_idx=0),nn.Linear(48,len(labels)))
 
 
-def train():
+def train(data=DATA, root=ROOT):
     torch.manual_seed(906)
     torch.set_num_threads(2)
-    samples = list(rows(0))
+    samples = list(rows(0,data))
     vocab = {t:i+1 for i,t in enumerate(sorted({w for q,_ in samples for w in features(q)}))}
     def pack(data):
         return (pad_sequence([torch.tensor(encode(q,vocab)) for q,_ in data],batch_first=True),
                 torch.tensor([i for _,i in data]))
     x,y = pack(samples)
-    vx,vy = pack(list(rows(1)))
-    net = model(len(vocab))
+    vx,vy = pack(list(rows(1,data)))
+    net = model(len(vocab),data)
     optimizer = torch.optim.AdamW(net.parameters(),lr=.035)
     best = float("inf")
-    ROOT.mkdir(parents=True,exist_ok=False)
-    (ROOT/"vocab.json").write_text(json.dumps(vocab),encoding="utf8")
+    root.mkdir(parents=True,exist_ok=False)
+    (root/"vocab.json").write_text(json.dumps(vocab),encoding="utf8")
     for epoch in range(1,51):
         for idx in torch.randperm(len(y)).split(32):
             loss = nn.functional.cross_entropy(net(x[idx]),y[idx])
@@ -67,7 +67,7 @@ def train():
             val = nn.functional.cross_entropy(net(vx),vy).item()
         if val < best:
             best, step = val, epoch
-            torch.save(net.state_dict(),ROOT/"best.pt")
+            torch.save(net.state_dict(),root/"best.pt")
     print(len(samples),len(vy),step,best)
 
 
