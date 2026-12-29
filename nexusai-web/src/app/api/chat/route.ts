@@ -55,11 +55,14 @@ export async function POST(request: Request) {
   let upstream: Response;
   try {
     const openModel = releases.some(row => row.id === model);
+    const contextual = model === "nexus-0.9.5" && !review && !web && !image && !attachment;
     const history = openModel && !image && !web && !attachment && chat.model === model
-      ? await prisma.message.findMany({ where: { chatId }, orderBy: { createdAt: "desc" }, take: 8, select: { role: true, content: true } })
+      ? await prisma.message.findMany({ where: { chatId }, orderBy: { createdAt: "desc" }, take: contextual ? 32 : 8, select: { role: true, content: true } })
       : [];
     const priorText = history.find(m => m.role === "user")?.content;
-    const messages = [...history.reverse().filter(item => item.role === "user" || item.role === "assistant").map(item => ({ role: item.role, content: item.content.slice(0, 2500) })), { role: "user", content: prompt }];
+    const recent = contextual ? history.filter(m => m.role === "user").slice(0,16).reverse()
+      .map(m => m.content.length <= 280 ? m.content : "") : undefined;
+    const messages = [...history.slice(0,8).reverse().filter(item => item.role === "user" || item.role === "assistant").map(item => ({ role: item.role, content: item.content.slice(0, 2500) })), { role: "user", content: prompt }];
     const facts = memoryEnabled && !attachment ? await recall(user.id, content, memory?.key) : undefined;
     if (review) {
       const task = messages[messages.length - 1];
@@ -81,10 +84,10 @@ export async function POST(request: Request) {
     }
     upstream = await fetch(engineUrl("/api/chat"), {
       method: "POST", headers: { "Content-Type": "application/json", ...engineHeaders() },
-      body: JSON.stringify({ model, priorText: model === "nexus-0.9.4" && !review && !web && !image && !attachment && priorText && priorText.length > 2500 && !priorText.includes("📎") ? priorText.slice(0,12000) : undefined, plain: !review && !image && !web && !attachment, image: jpeg, facts, messages: openModel ? messages : [{ role: "user", content }], stream: true, options: { num_predict: openModel ? 512 : 96 } }),
+      body: JSON.stringify({ model, recent, priorText: (contextual || model === "nexus-0.9.4") && !review && !web && !image && !attachment && priorText && priorText.length > 2500 && !priorText.includes("📎") ? priorText.slice(0,12000) : undefined, plain: !review && !image && !web && !attachment, image: jpeg, facts, messages: openModel ? messages : [{ role: "user", content }], stream: true, options: { num_predict: openModel ? 512 : 96 } }),
       signal: request.signal,
     });
-    if (upstream.status === 403 && model === "nexus-0.9.4")
+    if (upstream.status === 403 && (contextual || model === "nexus-0.9.4"))
       return Response.json({error:"O pedido ultrapassa o modo próprio e o modelo geral está desativado."},{status:422});
     if (!upstream.ok || !upstream.body) return Response.json({ error: `Motor NEXUS recusou a geração (${upstream.status}).` }, { status: 502 });
   } catch { return Response.json({ error: "Não foi possível conectar ao motor NEXUS." }, { status: 503 }); }

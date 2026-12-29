@@ -70,7 +70,7 @@ try:
         payload = response.request.post_data_json
         output = response.json()
         assert output["credits"] == 0
-        assert req.get("/api/chats/"+payload["chatId"]).json()["chat"]["model"] == "nexus-0.9.4"
+        assert req.get("/api/chats/"+payload["chatId"]).json()["chat"]["model"] == "nexus-0.9.5"
         print(f"Tempo no chat: {time.monotonic()-started:.2f} s",flush=True)
         assert "Guache" in output["message"]["content"] and "2 passos" in output["message"]["content"]
         url = "/api/images?id="+output["message"]["id"]

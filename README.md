@@ -1,4 +1,20 @@
-# NexusAI 0.9.4
+# NexusAI 0.9.5
+
+A 0.9.5 usa a conversa normal. Na página http://127.0.0.1:3000 escolha Nexus 0.9.5 em Recurso NEXUS e experimente estas sequências.
+
+- “Meu orçamento é de 300 reais” → “Gastei 80 com peças” → “Corrija peças para 95” → “E se eu gastar mais 50?” → “Qual o saldo?”. A simulação deixa o saldo real em R$ 205,00.
+- “Meu projeto se chama Farol” → “O prazo é sexta” → “Renomeie o projeto para Aurora” → “Quando entrego?”.
+- “Crie um programa em Python para notas” → “Agora para a turma inteira” → “Inclua testes”. Também há contagem de palavras e total de gastos por categoria, com ordenação e testes opcionais.
+
+O contexto estruturado usa até 16 mensagens recentes do usuário de até 280 caracteres na mesma conversa, extraídas das últimas 32 mensagens. Não é um registro contábil. Uma nova declaração de orçamento reinicia os gastos. Use vírgula para centavos, sem separador de milhar. As regras podem não reconhecer uma alteração se você mudar a formulação. Confira os lançamentos com “Liste os gastos”. Para reiniciar o contexto estruturado, diga “Mudar de assunto”.
+
+Os pesos próprios geram frases e blocos de código conhecidos. Regras identificam o pedido, recuperam dados e montam os blocos após conferir a estrutura Python. O app não executa o código. Pedidos não cobertos ainda podem usar Qwen local, indicado na resposta. Com NEXUS_ENABLE_OPEN_MODEL=0 as funções próprias continuam disponíveis com os dois checkpoints instalados.
+
+Em outra instalação, reproduza os treinos 0.9.4 e 0.9.5 em mini_llm_scratch conforme o [guia do laboratório](mini_llm_scratch/README.md). Na pasta nexusai-web execute npm.cmd run build e depois .\start.ps1 no PowerShell. O teste scripts/check_dialogue.py usa Chromium, conta e banco temporários. Na rodada 0.9.5 foram 18 interações no mesmo chat, incluindo uma retomada de assunto, uma correção e um programa de três funções. A comparação entre versões está no guia do laboratório.
+
+Passaram 24 testes do laboratório, 19 do motor, build, lint, npm test e a segunda execução de npm run test:real. Na primeira execução o Qwen omitiu o algoritmo solicitado na revisão de PowerShell. Após reforçar a instrução, o teste passou, embora a resposta ainda comentasse o rascunho. O teste não executa os comandos PowerShell propostos. A geração de imagens não foi reavaliada nesta versão.
+
+## NexusAI 0.9.4
 
 Abra http://127.0.0.1:3000 e use o chat normal. A 0.9.4 é a primeira opção quando disponível. A Escola antiga continua no catálogo para preservar conversas anteriores. O texto da resposta informa se veio da Nexus com processamento local ou do Qwen. Quando NEXUS_ENABLE_OPEN_MODEL=0, o chat 0.9.4 aparece se os arquivos próprios existirem e recusa pedidos fora do escopo. Pesquisa, revisão, imagem e anexos não passam pelo novo decodificador.
 

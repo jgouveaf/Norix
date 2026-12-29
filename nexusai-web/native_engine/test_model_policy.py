@@ -31,7 +31,7 @@ class OwnWeightsPolicyTests(unittest.TestCase):
                     patch("native_engine.server.open_stream") as external:
                 with urlopen(Request(base + "/api/tags", headers=headers)) as response:
                     names = [item["name"] for item in json.load(response)["models"]]
-                self.assertEqual([n for n in names if n not in ("nexus-escola-0.9.3","nexus-0.9.4")], ["nexus-original-v1", "nexus-code-static-v1"])
+                self.assertEqual([n for n in names if n not in ("nexus-escola-0.9.3","nexus-0.9.4","nexus-0.9.5")], ["nexus-original-v1", "nexus-code-static-v1"])
                 with patch("native_engine.server.school_answer", return_value="42") as local:
                     data = {"model":"nexus-escola-0.9.3","messages":[{"role":"user","content":"40 + 2"}]}
                     with urlopen(Request(base + "/api/chat", data=json.dumps(data).encode(), headers=headers)) as result:
@@ -55,6 +55,13 @@ class OwnWeightsPolicyTests(unittest.TestCase):
                     with self.assertRaises(HTTPError) as error:
                         urlopen(request)
                     self.assertEqual(error.exception.code,403)
+                with patch("native_engine.server.dialogue_ready",return_value=True), patch("native_engine.server.native_reply",return_value="saldo") as local95:
+                    data = {"model":"nexus-0.9.5","plain":True,"recent":["Tenho 100 reais"],"messages":[{"role":"user","content":"Qual o saldo?"}]}
+                    request = Request(base+"/api/chat",data=json.dumps(data).encode(),headers=headers)
+                    with urlopen(request) as response:
+                        self.assertEqual(response.headers["X-Nexus-Source"],"native")
+                        self.assertIn("saldo",response.read().decode())
+                    self.assertEqual(local95.call_args.args[2],data["recent"])
                 available.assert_not_called()
                 external.assert_not_called()
         finally:

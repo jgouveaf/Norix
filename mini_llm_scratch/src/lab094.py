@@ -5,7 +5,7 @@ import sys
 
 import torch
 from torch.nn.utils.rnn import pad_sequence
-from src.dialogue import ROOT, Writer, encode, features, write
+from .dialogue import ROOT, Writer, encode, features, write
 
 # Os campos entre chaves são preenchidos com dados do pedido ou do cálculo.
 LESSONS = {
@@ -54,10 +54,10 @@ def tokenize(text):
     return re.findall(r"\{\w+\}|\w+| +|[^\w ]", text)
 
 
-def train():
-    torch.manual_seed(904)
+def train(data_source=rows, output=ROOT, seed=904, epochs=80):
+    torch.manual_seed(seed)
     torch.set_num_threads(2)
-    data = list(rows(0))
+    data = list(data_source(0))
     vocab = {w:i+1 for i,w in enumerate(sorted({w for _,q,_ in data for w in features(q)}))}
     words = ["PAD","START","END"]+sorted({w for _,_,a in data for w in tokenize(a)})
     net = Writer(len(vocab)+1,len(words))
@@ -66,15 +66,15 @@ def train():
         y = pad_sequence([torch.tensor([1]+[words.index(t) for t in tokenize(a)]+[2]) for _,_,a in examples],batch_first=True)
         return x,y
     x,y = pack(data)
-    vx,vy = pack(list(rows(1)))
+    vx,vy = pack(list(data_source(1)))
     opt = torch.optim.AdamW(net.parameters(),lr=.012)
     def loss(a,b):
         logits = net(a,b[:,:-1])
         return torch.nn.functional.cross_entropy(logits.transpose(1,2), b[:,1:],ignore_index=0)
-    ROOT.mkdir(parents=True,exist_ok=False)
-    (ROOT/"vocab.json").write_text(json.dumps([vocab,words]),encoding="utf8")
+    output.mkdir(parents=True,exist_ok=False)
+    (output/"vocab.json").write_text(json.dumps([vocab,words]),encoding="utf8")
     best = float("inf")
-    for epoch in range(1,81):
+    for epoch in range(1,epochs+1):
         for ids in torch.randperm(len(x)).split(32):
             opt.zero_grad()
             value = loss(x[ids],y[ids])
@@ -85,7 +85,7 @@ def train():
             val = loss(vx,vy).item()
         if val < best:
             best, step = val, epoch
-            torch.save(net.state_dict(),ROOT/"best.pt")
+            torch.save(net.state_dict(),output/"best.pt")
         if epoch%20==0:
             print(epoch, value.item(), val,flush=True)
     print(len(data),step,best)

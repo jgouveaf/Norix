@@ -40,21 +40,21 @@ def encode(text, mapping):
     return [mapping.get(k, 0) for k in features(text)] or [0]
 
 
-@lru_cache(maxsize=1)
-def load():
-    mapping, words = json.loads((ROOT/"vocab.json").read_text(encoding="utf8"))
+@lru_cache(maxsize=2)
+def load(root=ROOT):
+    mapping, words = json.loads((root/"vocab.json").read_text(encoding="utf8"))
     net = Writer(len(mapping)+1, len(words))
-    net.load_state_dict(torch.load(ROOT/"best.pt", weights_only=True, map_location="cpu"))
+    net.load_state_dict(torch.load(root/"best.pt", weights_only=True, map_location="cpu"))
     return net.eval(), mapping, words
 
 
 @torch.inference_mode()
-def write(text):
-    net, mapping, words = load()
+def write(text, root=ROOT, limit=72):
+    net, mapping, words = load(root)
     c = net.context(torch.tensor([encode(text, mapping)]))
     state, y = c[None], torch.tensor([[1]])
     tokens = []
-    for _ in range(72):
+    for _ in range(limit):
         scores, state = net.step(c, y, state)
         y = scores.argmax(-1)
         i = y.item()

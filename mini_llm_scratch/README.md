@@ -166,3 +166,20 @@ No PowerShell em mini_llm_scratch, com o ambiente instalado:
 A pasta outputs/lab094 é exclusiva. Se best.pt e vocab.json já existem, pule o treino. A avaliação em processo separado escreve report.json. A rede usa EmbeddingBag e um decodificador GRU autorregressivo com pesos aleatórios, vocabulário local e 80 épocas em CPU. Foram 90 enunciados de treino, 17 de validação e 34 de teste. O passo escolhido foi a época 80 pela perda de validação de 0,0111. A geração direta reproduziu 32/34 saídas esperadas. Os pedidos variam, mas os 17 tipos de resposta são os mesmos do treino. A rede trocou dobro por triplo em um caso e misturou multiplicação e subtração em outro. O resultado mede reprodução de padrões curtos e não permite concluir fluência ou capacidade de programar livremente.
 
 No app, regras delimitam o escopo e normalizam pedidos. O decodificador gera tokens de frases e funções. Os números, o nome e os trechos vêm da entrada e de operações locais. Explicações adicionais de aritmética usam regras. A leitura é extrativa. Python aceita dobro, triplo, quadrado, paridade, soma e média de dois números. A árvore sintática gerada precisa coincidir com a operação pedida. Só o teste unitário executa as funções após essa validação. Os pesos anteriores estão preservados.
+
+## Laboratório 0.9.5 — programas e contexto de conversa
+
+Preserve outputs/lab094 e treine a nova rede em pasta separada. Use o ambiente de mini_llm_scratch no PowerShell. Se outputs/lab095 já existir, pule o primeiro comando de treino.
+
+~~~powershell
+.\.venv\Scripts\python.exe -X utf8 -m src.lab095 train
+.\.venv\Scripts\python.exe -X utf8 -m src.lab095 evaluate
+.\.venv\Scripts\python.exe -X utf8 -m src.compare095
+.\.venv\Scripts\python.exe -m pytest -q
+~~~
+
+O novo decodificador GRU começou com pesos aleatórios, semente 905, vocabulário local, CPU e 80 épocas. Foram 112 pedidos de treino, 14 de validação e 28 de teste. Menor perda de validação de 0,00770 na época 80. As 28 reformulações reproduziram os alvos. São apenas 14 alvos conhecidos, oito funções e seis frases com lacunas. Os códigos são conferidos por árvore sintática e combinados por regras. As três combinações de funções foram executadas em testes após a comparação com as árvores auditadas. Os testes incluem notas inválidas, centavos negativos, desempate e palavras acentuadas.
+
+Em seis conversas dirigidas às funções implementadas, o teste compara a resposta local das duas versões com uma substring esperada por turno. A 0.9.4 produziu 6 acertos locais e 26 pedidos sem resposta própria. A 0.9.5 produziu 29 acertos e 3 pedidos sem resposta própria. Estes três foram escolhidos fora do escopo. Não houve chamadas ao Qwen no comparador. Trata-se de cobertura nos exemplos previstos, sem estimativa de redução no uso geral. O ganho combina treinamento, seleção por regras, cálculo e reconstrução do contexto. O teste não demonstra programação livre, compreensão geral ou raciocínio financeiro.
+
+Arquivos locais em outputs/lab095 incluem best.pt, vocab.json, report.json e comparison.json. A avaliação direta é separada da avaliação do chat com regras. Os pesos e os relatórios ficam fora do Git.
