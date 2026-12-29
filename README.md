@@ -1,4 +1,14 @@
-# NexusAI 0.9.3
+# NexusAI 0.9.4
+
+Abra http://127.0.0.1:3000 e use o chat normal. A 0.9.4 é a primeira opção quando disponível. A Escola antiga continua no catálogo para preservar conversas anteriores. O texto da resposta informa se veio da Nexus com processamento local ou do Qwen. Quando NEXUS_ENABLE_OPEN_MODEL=0, o chat 0.9.4 aparece se os arquivos próprios existirem e recusa pedidos fora do escopo. Pesquisa, revisão, imagem e anexos não passam pelo novo decodificador.
+
+Experimente “Me chamo Rafa”, “18 + 7” seguido de “Não entendi”, “Preciso de uma função para calcular o dobro” seguido de “E o triplo?”. Para leitura, cole “Resuma:” e o texto ou termine um relato com uma pergunta. A Nexus seleciona até três frases por frequência de palavras ou uma frase com termos em comum com a pergunta. Usa até 12.000 caracteres na mensagem e pode consultar a última mensagem do usuário. Não há compreensão semântica geral. A conversa geral continua usando Qwen local quando necessário.
+
+O chat tenta se reconectar ao perder o servidor. Se o envio falhar, preserva o rascunho na página aberta e consulta o histórico pelo identificador do pedido, sem repetir o envio automaticamente. Se a resposta estava em andamento, confira o histórico. O rascunho ainda não enviado não sobrevive a recarregar a página.
+
+Em uma instalação nova treine o [laboratório 0.9.4](mini_llm_scratch/README.md) antes de iniciar. Em nexusai-web rode `npm.cmd run build`, depois `.\start.ps1`. Para testar com Chromium rode `py -3.12 -X utf8 scripts/check_dialogue.py` e `py -3.12 -X utf8 scripts/check_connection.py`. Use também os testes gerais da 0.9.2.
+
+## NexusAI 0.9.3
 
 Abra http://127.0.0.1:3000 e selecione **Recurso NEXUS → Nexus Escola 0.9.3 · própria**. Há também um atalho em uma conversa nova da 0.9.3. A Escola usa um classificador PyTorch treinado do zero em CPU, seguido por regras locais. Funciona sem Qwen e sem APIs. O chat geral permanece em Qwen3.5 4B. O Transformer experimental anterior permanece separado.
 

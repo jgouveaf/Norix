@@ -58,6 +58,7 @@ export async function POST(request: Request) {
     const history = openModel && !image && !web && !attachment && chat.model === model
       ? await prisma.message.findMany({ where: { chatId }, orderBy: { createdAt: "desc" }, take: 8, select: { role: true, content: true } })
       : [];
+    const priorText = history.find(m => m.role === "user")?.content;
     const messages = [...history.reverse().filter(item => item.role === "user" || item.role === "assistant").map(item => ({ role: item.role, content: item.content.slice(0, 2500) })), { role: "user", content: prompt }];
     const facts = memoryEnabled && !attachment ? await recall(user.id, content, memory?.key) : undefined;
     if (review) {
@@ -80,9 +81,11 @@ export async function POST(request: Request) {
     }
     upstream = await fetch(engineUrl("/api/chat"), {
       method: "POST", headers: { "Content-Type": "application/json", ...engineHeaders() },
-      body: JSON.stringify({ model, image: jpeg, facts, messages: openModel ? messages : [{ role: "user", content }], stream: true, options: { num_predict: openModel ? 512 : 96 } }),
+      body: JSON.stringify({ model, priorText: model === "nexus-0.9.4" && !review && !web && !image && !attachment && priorText && priorText.length > 2500 && !priorText.includes("📎") ? priorText.slice(0,12000) : undefined, plain: !review && !image && !web && !attachment, image: jpeg, facts, messages: openModel ? messages : [{ role: "user", content }], stream: true, options: { num_predict: openModel ? 512 : 96 } }),
       signal: request.signal,
     });
+    if (upstream.status === 403 && model === "nexus-0.9.4")
+      return Response.json({error:"O pedido ultrapassa o modo próprio e o modelo geral está desativado."},{status:422});
     if (!upstream.ok || !upstream.body) return Response.json({ error: `Motor NEXUS recusou a geração (${upstream.status}).` }, { status: 502 });
   } catch { return Response.json({ error: "Não foi possível conectar ao motor NEXUS." }, { status: 503 }); }
 
@@ -102,10 +105,13 @@ export async function POST(request: Request) {
         const item = JSON.parse(line) as EngineLine;
         if (item.done) finished = true;
         if (item.error) throw new Error(item.error);
-        const delta = item.message?.content || "";
+        let delta = item.message?.content || "";
         if (!delta) return;
         if (!started) {
           const credits = await saveFirstToken(user.id, chatId, stored, model, requestId, memory);
+          const origin = upstream.headers.get("X-Nexus-Source");
+          if (origin === "native") delta = "_Nexus · pesos próprios e processamento local_\n\n" + delta;
+          if (origin === "qwen") delta = "_Qwen · local_\n\n" + delta;
           started = true;
           send({ type: "meta", passes: review ? 2 : 1, credits, savedMemory: memory?.content });
         }
@@ -126,7 +132,7 @@ export async function POST(request: Request) {
         }
         buffer += decoder.decode();
         if (buffer.trim()) await consume(buffer);
-        if (review && (!finished || !answer.trim())) throw new Error("A revisão foi interrompida.");
+        if (!finished || (review && !answer.trim())) throw new Error("A conexão com o motor foi interrompida. Confira a conversa antes de tentar novamente.");
         if (started && sources) {
           answer += sources;
           send({ type: "delta", text: sources });
@@ -138,7 +144,7 @@ export async function POST(request: Request) {
           await prisma.message.create({ data: { chatId, role: "assistant", content: `${answer}\n\n[Resposta interrompida]` } }).catch(() => undefined);
         }
         const duplicate = error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
-        send({ type: "error", message: duplicate ? "Esta mensagem já foi enviada." : error instanceof Error ? error.message : "A geração foi interrompida." });
+        send({ type: "error", message: duplicate ? "Esta mensagem já foi enviada." : error instanceof TypeError ? "O motor local perdeu a conexão." : error instanceof Error ? error.message : "A geração foi interrompida." });
       } finally {
         await reader.cancel().catch(() => undefined);
         if (!closed) { controller.close(); closed = true; }

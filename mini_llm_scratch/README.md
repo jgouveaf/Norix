@@ -152,3 +152,17 @@ A pasta outputs/lab093b é exclusiva. Para usar pesos já treinados pule o prime
 | Outros pedidos | 5/8 | 8/8 recusados |
 
 Seis respostas de lugar ficaram abaixo do limiar 0,65. A confiança da rede não é uma probabilidade calibrada. Em um controle separado de 40 contas definido antes do segundo treino, o sistema acertou 40/40. O controle cobre quatro formatos com dez variações numéricas cada. As métricas não são comparáveis à tarefa anterior de prever um dígito. A próxima avaliação deve incluir perguntas livres de pessoas, casos ambíguos e operações não suportadas.
+
+## Laboratório 0.9.4 — diálogo integrado
+
+No PowerShell em mini_llm_scratch, com o ambiente instalado:
+
+~~~powershell
+.\.venv\Scripts\python.exe -X utf8 -m src.lab094 train
+.\.venv\Scripts\python.exe -X utf8 -m src.lab094 evaluate
+.\.venv\Scripts\python.exe -m pytest -q
+~~~
+
+A pasta outputs/lab094 é exclusiva. Se best.pt e vocab.json já existem, pule o treino. A avaliação em processo separado escreve report.json. A rede usa EmbeddingBag e um decodificador GRU autorregressivo com pesos aleatórios, vocabulário local e 80 épocas em CPU. Foram 90 enunciados de treino, 17 de validação e 34 de teste. O passo escolhido foi a época 80 pela perda de validação de 0,0111. A geração direta reproduziu 32/34 saídas esperadas. Os pedidos variam, mas os 17 tipos de resposta são os mesmos do treino. A rede trocou dobro por triplo em um caso e misturou multiplicação e subtração em outro. O resultado mede reprodução de padrões curtos e não permite concluir fluência ou capacidade de programar livremente.
+
+No app, regras delimitam o escopo e normalizam pedidos. O decodificador gera tokens de frases e funções. Os números, o nome e os trechos vêm da entrada e de operações locais. Explicações adicionais de aritmética usam regras. A leitura é extrativa. Python aceita dobro, triplo, quadrado, paridade, soma e média de dois números. A árvore sintática gerada precisa coincidir com a operação pedida. Só o teste unitário executa as funções após essa validação. Os pesos anteriores estão preservados.

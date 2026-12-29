@@ -12,7 +12,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     try {
       if (mode === "register") { const response = await fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: String(form.get("name") || ""), email, password }) }); if (!response.ok) throw new Error((await response.json()).error || "Não foi possível cadastrar."); }
       const result = await signIn("credentials", { email, password, redirect: false }); if (result?.error) throw new Error("E-mail ou senha incorretos."); router.push("/"); router.refresh();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Ocorreu um erro."); } finally { setBusy(false); }
+    } catch (cause) { setError(cause instanceof TypeError ? "Sem conexão com o servidor local. Tente entrar novamente." : cause instanceof Error ? cause.message : "Ocorreu um erro."); } finally { setBusy(false); }
   }
   return <main className="flex min-h-screen items-center justify-center p-5"><div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#17181e] p-8 shadow-2xl">
     <div className="mb-8 flex items-center gap-3"><span className="rounded-xl bg-indigo-500/20 p-2 text-indigo-300"><Sparkles size={22}/></span><span className="text-xl font-bold">Nexus 2.0</span></div>
