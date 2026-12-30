@@ -1,5 +1,9 @@
 # Noryzi 1.1
 
+Para reduzir a espera após pausas, o Qwen habilitado permanece carregado enquanto o servidor estiver em execução. Neste computador isso reserva cerca de 3 GB de VRAM mesmo sem mensagens. Fechar a aba mantém o servidor ativo. Para voltar ao repouso após uma hora, execute `$env:NEXUS_IDLE_SECONDS=3600` no PowerShell antes de iniciar. Use `-1` para manter o modelo pronto. A primeira inicialização e a espera pela GPU durante uma imagem continuam possíveis.
+
+Para reproduzir o teste, inicie o servidor com `$env:NEXUS_IDLE_SECONDS=30`. Em outro terminal na pasta nexusai-web execute `node --env-file=.env scripts/latency.mjs nexus-1.1 --idle`. O teste envia a mesma pergunta antes e depois de 40 segundos sem solicitações. Reinicie com `$env:NEXUS_IDLE_SECONDS=-1` e repita.
+
 No [app local](http://127.0.0.1:3000/app), abra uma conversa nova em **Noryzi 1.1**. Conversas anteriores preservam o perfil. Experimente em sequência.
 
 1. Saí às 23:40 e levei 35 minutos.
@@ -107,7 +111,7 @@ Antes da trava de GPU, na execução simultânea com a suíte real a GPU chegou 
 
 Noryzi é o novo nome do aplicativo. Os identificadores `nexus-*`, variáveis `NEXUS_*`, diretórios, banco e checkpoints continuam compatíveis. Os registros históricos conservam o nome antigo.
 
-O motor prepara o diálogo próprio em segundo plano. Quando habilitado, o Qwen permanece carregado por uma hora de inatividade, o que mantém cerca de 3 GB de VRAM em uso neste computador com CUDA. Depois do repouso ainda pode haver espera. Para restaurar os dez minutos anteriores, execute `$env:NEXUS_IDLE_SECONDS=600` antes de iniciar. Para medir, com o serviço ativo, execute `node --env-file=.env scripts/latency.mjs` em `nexusai-web`. As colunas mostram pergunta, motor, milissegundos até o primeiro conteúdo, milissegundos até o fim e início da resposta. A medição exclui navegador, autenticação e banco.
+O motor prepara o diálogo próprio em segundo plano. Na 0.9.9, o Qwen permanecia carregado por uma hora de inatividade, o que mantém cerca de 3 GB de VRAM em uso neste computador com CUDA. Depois do repouso ainda pode haver espera. Para restaurar os dez minutos anteriores, execute `$env:NEXUS_IDLE_SECONDS=600` antes de iniciar. Para medir, com o serviço ativo, execute `node --env-file=.env scripts/latency.mjs` em `nexusai-web`. As colunas mostram pergunta, motor, milissegundos até o primeiro conteúdo, milissegundos até o fim e início da resposta. A medição exclui navegador, autenticação e banco.
 
 Abra [Noryzi HUD](http://127.0.0.1:3000/app) ou [o chat clássico](http://127.0.0.1:3000/). Selecione a 0.9.9 em uma conversa nova. O HUD ganhou núcleo animado, indicação da origem das respostas e três atalhos que preenchem a mensagem para você revisar antes de enviar.
 

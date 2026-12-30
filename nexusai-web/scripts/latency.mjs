@@ -11,7 +11,14 @@ const clockTasks=[
   "Comecei às 14h20, trabalhei 1h45 e fiz uma pausa de 15 minutos. Que horas terminei?",
   "Oi","Quanto é 17% de 350?","Explique em uma frase por que a neve é branca."
 ];
-for(const prompt of process.argv.includes("--clock") ? clockTasks : process.argv.includes("--compare") ? tasks : ["Explique em uma frase por que o céu é azul.","Explique em uma frase por que a neve é branca.","Oi","Quanto é 18 + 7?", "Quanto é 18 + 7?"]){
+const idleTest = process.argv.includes("--idle");
+const question = "Explique em uma frase por que a neve é branca.";
+let round = 0;
+for(const prompt of idleTest ? [question,question] : process.argv.includes("--clock") ? clockTasks : process.argv.includes("--compare") ? tasks : ["Explique em uma frase por que o céu é azul.","Explique em uma frase por que a neve é branca.","Oi","Quanto é 18 + 7?", "Quanto é 18 + 7?"]){
+  if(idleTest && round++ === 1){
+    console.log("Pausa de 40 segundos sem consultas ao motor.");
+    await new Promise(resolve=>setTimeout(resolve,40000));
+  }
   const start=performance.now();
   const res=await fetch(url,{method:"POST",headers,body:JSON.stringify({model,plain:true,recent:[],messages:[{role:"user",content:prompt}],stream:true,options:{num_predict:process.argv.length > 3 ? 512 : 96}})});
   if(!res.ok)throw Error("HTTP "+res.status);
@@ -25,6 +32,7 @@ for(const prompt of process.argv.includes("--clock") ? clockTasks : process.argv
       if(event.message?.content){first??=performance.now();answer+=event.message.content;}
     }
   }
+  if(idleTest && res.headers.get("x-nexus-source")!=="qwen")throw Error("Motor geral ausente");
   if(!answer)throw Error("Sem resposta");
   console.log(prompt,res.headers.get("x-nexus-source"),Math.round(first-start),Math.round(performance.now()-start),answer.slice(-160));
 }

@@ -33,7 +33,8 @@ $tempDir = Join-Path $storage 'tmp'
 New-Item -ItemType Directory -Force -Path $tempDir | Out-Null
 $env:TEMP = $tempDir
 $env:TMP = $tempDir
-$idleSeconds = 3600
+# Evita recarregar o modelo geral depois de pausas longas na conversa.
+$idleSeconds = -1
 if ($env:NEXUS_IDLE_SECONDS) {
     $idleSeconds = [int]$env:NEXUS_IDLE_SECONDS
     if ($idleSeconds -ne -1 -and $idleSeconds -lt 30) { throw 'NEXUS_IDLE_SECONDS: use -1 ou pelo menos 30.' }
