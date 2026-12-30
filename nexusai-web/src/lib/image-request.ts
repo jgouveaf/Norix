@@ -1,7 +1,7 @@
 // Só comandos diretos. Perguntas sobre geração continuam no chat.
 export function imageRequest(message: string, fastImages = false) {
   const text = message.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
-    .replace(/^(?:(?:oi|ola|hey|chat|nexus(?: ai)?|por favor|pfvr|pfv)[,!:\s]+)+/, "")
+    .replace(/^(?:(?:oi|ola|hey|chat|nivulora|nexus(?: ai)?|por favor|pfvr|pfv)[,!:\s]+)+/, "")
     .replace(/^(?:voce |vc |tu |ce )?(?:pode|poderia|consegue|quero que (?:voce|vc)|preciso que (?:voce|vc))\s+/, "")
     .replace(/^(?:por favor[ ,]+)?(?:me )?/, "");
   if (/^(?:manda|mande|envie)\b.*\b(?:para|pro|pelo|no|por)\s+(?:o |a )?(?:whatsapp|email|instagram|telegram|gmail)\b/.test(text)) return null;

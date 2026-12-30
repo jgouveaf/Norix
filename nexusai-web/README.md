@@ -1,6 +1,6 @@
-# Nexus 2.0 — chat local e equipe de agentes
+# Nivulora — chat local e equipe de agentes
 
-## Versões do modelo Nexus AI
+## Versões da Nivulora
 
 ### Nexus 0.4 • memórias por conta
 

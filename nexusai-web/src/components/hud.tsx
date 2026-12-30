@@ -64,7 +64,8 @@ export function Hud({busy,creating,online,count,answer,onDictate,onExample,quick
     utterance.onerror=()=>{speak(false);setNotice("Não foi possível ler a resposta.");};
     speak(true);synth.speak(utterance);
   }
-  const origin=answer.startsWith("_Qwen")?"Qwen local":answer.includes("_Nexus · análise estática")?"Análise local":answer.startsWith("_Nexus")?"Pesos próprios":answer.startsWith("SD-Turbo")?"SD-Turbo":"";
+  const source=answer.replace(/^_Nexus · /,"_Nivulora · ");
+  const origin=source.startsWith("_Qwen")?"Qwen local":source.includes("_Nivulora · análise estática")?"Análise local":source.startsWith("_Nivulora")?"Pesos próprios":answer.startsWith("SD-Turbo")?"SD-Turbo":"";
   const state=!online?"Sem conexão":creating?"Renderizando":busy?"Processando":speaking?"Falando":listening?"Escutando":"Pronto";
   return <section className="nxpanel" data-active={busy||speaking} data-small={count>0}>
     <div className="nxside"><span>HORA LOCAL</span><strong>{clock||"––:––:––"}</strong>

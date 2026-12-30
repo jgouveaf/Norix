@@ -8,6 +8,6 @@ export async function GET() {
     const response = await nexus2Request("/capabilities");
     return Response.json(await response.json(), { status: response.status });
   } catch {
-    return Response.json({ sandbox_ready: false, detail: "Runtime Nexus 2.0 indisponível." }, { status: 503 });
+    return Response.json({ sandbox_ready: false, detail: "Runtime Nivulora indisponível." }, { status: 503 });
   }
 }

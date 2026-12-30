@@ -17,6 +17,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return Response.json(response.ok ? data : { error: data.detail || "Falha ao consultar a tarefa." },
       { status: response.status });
   } catch {
-    return Response.json({ error: "Runtime Nexus 2.0 indisponível." }, { status: 503 });
+    return Response.json({ error: "Runtime Nivulora indisponível." }, { status: 503 });
   }
 }

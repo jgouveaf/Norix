@@ -34,9 +34,12 @@ try:
         page.goto("/app" if os.getenv("NEXUS_HUD") else "/")
         field = page.get_by_label("Pergunta", exact=True)
         expect(field).to_be_enabled(timeout=40000)
-        expect(page.locator("select[aria-label=\"Recurso NEXUS\"]")).to_have_value("nexus-0.9.9")
+        expect(page.locator("select[aria-label=\"Recurso Nivulora\"]")).to_have_value("nexus-0.9.9")
         if os.getenv("NEXUS_HUD"):
-            assert req.get("/manifest.webmanifest").json()["start_url"]=="/app"
+            manifest = req.get("/manifest.webmanifest").json()
+            assert manifest["start_url"] == "/app" and manifest["name"] == "Nivulora"
+            expect(page).to_have_title("Nivulora")
+            expect(page.get_by_role("heading", name="Nivulora", exact=True)).to_be_visible()
             expect(page.get_by_text("Pronto",exact=True)).to_be_visible()
             page.screenshot(path=str(Path(os.environ["TEMP"])/"hud099.png"))
             page.set_viewport_size({"width":390,"height":844})

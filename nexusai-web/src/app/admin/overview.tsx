@@ -52,7 +52,7 @@ export default async function Overview() {
     ["Versões disponíveis", engine?.models.join(", ") || "Nenhuma"],
   ];
   return <section className="mt-6">
-    <h2 className="font-semibold">Saúde do Nexus {releases[0].version}</h2>
+    <h2 className="font-semibold">Saúde da Nivulora {releases[0].version}</h2>
     <dl className="mt-3 grid gap-3 sm:grid-cols-3">
       {metrics.map(([label, value]) => <div key={label} className="rounded-xl border border-white/10 p-4">
         <dt className="text-sm text-zinc-400">{label}</dt><dd className="mt-2 break-words">{value}</dd>

@@ -1,5 +1,6 @@
-"""Servidor HTTP loopback para inferência da NEXUS, sem Ollama ou API externa."""
+"""Servidor HTTP loopback para inferência da Nivulora, sem Ollama ou API externa."""
 import argparse
+import threading
 import sys
 import hmac
 import json
@@ -80,27 +81,27 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/api/tags":
             models = [
-                {"name": MODEL_ID, "label": "NEXUS Original · experimental"},
+                {"name": MODEL_ID, "label": "Nivulora Original · experimental"},
                 {"name": CODE_MODEL_ID, "label": "Análise estática de Python"},
             ]
             if school_ready():
-                models.append({"name": SCHOOL_ID, "label": "Nexus Escola 0.9.3"})
+                models.append({"name": SCHOOL_ID, "label": "Nivulora Escola 0.9.3"})
             if open_model_enabled() and open_available():
                 vision = vision_available()
-                models.extend({"name": key, "label": "Nexus " + row["version"]}
+                models.extend({"name": key, "label": "Nivulora " + row["version"]}
                               for key, row in RELEASES.items() if vision or not row.get("vision"))
             if dialogue_ready() and not any(m["name"] == "nexus-0.9.4" for m in models):
-                models.append({"name":"nexus-0.9.4", "label":"Nexus 0.9.4 · própria"})
+                models.append({"name":"nexus-0.9.4", "label":"Nivulora 0.9.4 · própria"})
             if dialogue_ready() and all((LAB / "outputs/lab095" / name).is_file() for name in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.5" for m in models):
-                models.append({"name":"nexus-0.9.5","label":"Nexus 0.9.5 · própria"})
+                models.append({"name":"nexus-0.9.5","label":"Nivulora 0.9.5 · própria"})
             if dialogue_ready() and all((LAB / "outputs" / lab / name).is_file() for lab in ("lab095","lab096") for name in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.6" for m in models):
-                models.append({"name":"nexus-0.9.6","label":"Nexus 0.9.6 · própria"})
+                models.append({"name":"nexus-0.9.6","label":"Nivulora 0.9.6 · própria"})
             if any(m["name"]=="nexus-0.9.6" for m in models) and all((LAB/"outputs/lab097"/f).is_file() for f in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.7" for m in models):
-                models.append({"name":"nexus-0.9.7","label":"Nexus 0.9.7 · própria"})
+                models.append({"name":"nexus-0.9.7","label":"Nivulora 0.9.7 · própria"})
             if any(m["name"]=="nexus-0.9.7" for m in models) and all((LAB/"outputs/lab098"/f).is_file() for f in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.8" for m in models):
-                models.append({"name":"nexus-0.9.8","label":"Nexus 0.9.8 · própria"})
+                models.append({"name":"nexus-0.9.8","label":"Nivulora 0.9.8 · própria"})
             if any(m["name"]=="nexus-0.9.8" for m in models) and all((LAB/"outputs/lab099"/f).is_file() for f in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.9" for m in models):
-                models.append({"name":"nexus-0.9.9","label":"Nexus 0.9.9 · própria"})
+                models.append({"name":"nexus-0.9.9","label":"Nivulora 0.9.9 · própria"})
             return self.reply(200, {"models": models})
         if self.path == "/api/health":
             return self.reply(200, {"status": "ready", "model": MODEL_ID, "engine": "pytorch-local"})
@@ -124,7 +125,7 @@ class Handler(BaseHTTPRequestHandler):
             own = None
             native_mode = RELEASES.get(model_id, {}).get("nativeDialogue") and request.get("plain") is True and not request.get("image")
             if model_id in RELEASES and not open_model_enabled() and not native_mode:
-                return self.reply(403, {"error": "Pesos de terceiros desativados neste NexusAI."})
+                return self.reply(403, {"error": "Pesos de terceiros desativados na Nivulora."})
             image = request.get("image")
             if image is not None:
                 if not RELEASES.get(model_id, {}).get("vision") or len(prompt) > 1200:
@@ -218,8 +219,20 @@ class Handler(BaseHTTPRequestHandler):
             super().log_message(format, *args)
 
 
+def warm_native():
+    if not dialogue_ready():
+        return
+    try:
+        import torch
+        torch.set_num_threads(min(2, torch.get_num_threads()))
+        native_reply([{"role": "user", "content": "Oi"}], recent=[],
+                     compose=True, reason=True, logic=True, plan=True)
+    except Exception as exc:
+        print(f"Pré-carga local indisponível ({type(exc).__name__}).", flush=True)
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Motor local da NEXUS com pesos próprios.")
+    parser = argparse.ArgumentParser(description="Motor local da Nivulora com pesos próprios.")
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
     parser.add_argument("--port", type=int, default=8002)
     args = parser.parse_args()
@@ -232,7 +245,8 @@ def main():
     Handler.token = token
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     try:
-        print(f"Motor NEXUS pronto em 127.0.0.1:{args.port}", flush=True)
+        print(f"Motor Nivulora pronto em 127.0.0.1:{args.port}", flush=True)
+        threading.Thread(target=warm_native, daemon=True).start()
         server.serve_forever()
     except KeyboardInterrupt:
         pass

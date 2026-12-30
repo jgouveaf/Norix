@@ -170,7 +170,7 @@ def respond(prompt, previous=""):
         prior = calculation(previous.strip().lower(), detail=True)
         if prior:
             return prior
-    if re.fullmatch(r"(?:oi|olá|ola|bom dia|boa noite|e aí|valeu|obrigado|obrigada|muito obrigado|muito obrigada|não entendi|fiquei confuso|estou perdido|não saquei)(?: nexus| pela ajuda| mesmo|,? tudo bem)?",low):
+    if re.fullmatch(r"(?:oi|olá|ola|bom dia|boa noite|e aí|valeu|obrigado|obrigada|muito obrigado|muito obrigada|não entendi|fiquei confuso|estou perdido|não saquei)(?:,? (?:nexus|nivulora)| pela ajuda| mesmo|,? tudo bem)?",low):
         result = write(low)
         return result if result and "{" not in result and "~" not in result else None
     name = re.fullmatch(r"(?:me chamo|meu nome é|pode me chamar de|eu me chamo) ([a-zà-ú]{2,24}(?: [a-zà-ú]{2,24})?)",low)

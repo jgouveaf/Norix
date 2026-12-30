@@ -1,6 +1,10 @@
-# NexusAI 0.9.9
+# Nivulora 0.9.9
 
-Abra [Nexus HUD](http://127.0.0.1:3000/app) ou [o chat clássico](http://127.0.0.1:3000/). Selecione a 0.9.9 em uma conversa nova. O HUD ganhou núcleo animado, indicação da origem das respostas e três atalhos que preenchem a mensagem para você revisar antes de enviar.
+Nivulora é o novo nome do aplicativo. Os identificadores `nexus-*`, variáveis `NEXUS_*`, diretórios, banco e checkpoints continuam compatíveis. Os registros históricos conservam o nome antigo.
+
+O motor prepara o diálogo próprio em segundo plano. Quando habilitado, o Qwen permanece carregado por uma hora de inatividade, o que mantém cerca de 3 GB de VRAM em uso neste computador com CUDA. Depois do repouso ainda pode haver espera. Para restaurar os dez minutos anteriores, execute `$env:NEXUS_IDLE_SECONDS=600` antes de iniciar. Para medir, com o serviço ativo, execute `node --env-file=.env scripts/latency.mjs` em `nexusai-web`. As colunas mostram pergunta, motor, milissegundos até o primeiro conteúdo, milissegundos até o fim e início da resposta. A medição exclui navegador, autenticação e banco.
+
+Abra [Nivulora HUD](http://127.0.0.1:3000/app) ou [o chat clássico](http://127.0.0.1:3000/). Selecione a 0.9.9 em uma conversa nova. O HUD ganhou núcleo animado, indicação da origem das respostas e três atalhos que preenchem a mensagem para você revisar antes de enviar.
 
 1. Clique em **Resolver por etapas** e envie o exemplo. O total é 12.
 2. Diga “Na verdade, calcule a média”. O resultado passa a 6. Para desfazer a última operação use “Volta um passo”.
