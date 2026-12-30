@@ -1,4 +1,27 @@
-# Noryzi 1.1
+# Noryzi 1.2
+
+Abra [o chat](http://127.0.0.1:3000/app), escolha **Noryzi 1.2** em uma conversa nova e experimente “Pesquise sobre Santos Dumont”, “Últimas notícias sobre tecnologia” ou “Quais são as notícias de hoje?”. A pesquisa também pode ser ativada com /web seguido do assunto ou pelo botão **Pesquisar na web**.
+
+O aviso acima da caixa de mensagem mostra o assunto e os serviços antes do envio. Clique novamente no botão para cancelar. A pesquisa vale para aquele envio. Não inclua informações pessoais. Somente a consulta atual é usada na pesquisa externa. A detecção de pedidos locais é heurística e não garante que todo dado sensível será identificado. Anexos, revisão e imagens ficam fora da busca automática.
+
+- A pesquisa geral consulta a Wikipédia, o Wikinotícias e a MDN em português. O Qwen local prepara a resposta a partir dos trechos lidos. Confira as afirmações nos links. A busca é limitada a essas fontes e não abre URLs arbitrárias.
+- As notícias usam o RSS do Google Notícias Brasil e mostram até cinco manchetes dos últimos sete dias, ou do dia atual no horário de Brasília quando solicitado. A lista mostra veículo, data e link. Não há leitura da matéria completa nem geração pelo Qwen nessa etapa.
+- A conexão é necessária para essas pesquisas. Se não houver fontes, a interface apresenta um erro e preserva o texto para nova tentativa.
+
+Testes executados na pasta nexusai-web com o servidor iniciado e os modelos locais instalados. O Chromium usa uma conta e um banco temporários. A suíte confirmou o aviso, o cancelamento antes do envio, resultados com links nos dois modos e o retorno ao modo local.
+
+~~~powershell
+npm.cmd run build
+npm.cmd run lint
+npm.cmd test
+node --import tsx scripts/check-web.ts
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 -m unittest discover -s native_engine -p "test_*.py"
+$env:NEXUS_HUD="1"
+$env:NORYZI_WEB="1"
+py -3.12 -X utf8 scripts/check_dialogue.py
+~~~
+
+## Noryzi 1.1
 
 Para reduzir a espera após pausas, o Qwen habilitado permanece carregado enquanto o servidor estiver em execução. Neste computador isso reserva cerca de 3 GB de VRAM mesmo sem mensagens. Fechar a aba mantém o servidor ativo. Para voltar ao repouso após uma hora, execute `$env:NEXUS_IDLE_SECONDS=3600` no PowerShell antes de iniciar. Use `-1` para manter o modelo pronto. A primeira inicialização e a espera pela GPU durante uma imagem continuam possíveis.
 

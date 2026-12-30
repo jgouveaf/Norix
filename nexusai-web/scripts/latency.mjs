@@ -2,7 +2,7 @@
 import { performance } from "node:perf_hooks";
 const headers={"X-Nexus-Token":process.env.NEXUS_ENGINE_TOKEN,"Content-Type":"application/json"};
 const url="http://127.0.0.1:8002/api/chat";
-const model=process.argv[2] || "nexus-1.1";
+const model=process.argv[2] || "nexus-1.2";
 const tasks=["Quanto é 17% de 350?", "Aplique 12,5% de desconto em 240", "Aumente 480 em 15%", "De 80 para 108, qual a variação percentual?", "42 representa quantos por cento de 140?", "Oi", "Quanto é 18 + 7?", "Explique em uma frase por que o céu é azul."];
 const clockTasks=[
   "Saí às 23:48 e levei 37 minutos. Que horas cheguei?",

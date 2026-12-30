@@ -34,7 +34,7 @@ try:
         page.goto("/app" if os.getenv("NEXUS_HUD") else "/")
         field = page.get_by_label("Pergunta", exact=True)
         expect(field).to_be_enabled(timeout=40000)
-        expect(page.locator("select[aria-label=\"Recurso Noryzi\"]")).to_have_value("nexus-1.1")
+        expect(page.locator("select[aria-label=\"Recurso Noryzi\"]")).to_have_value("nexus-1.2")
         if os.getenv("NEXUS_HUD"):
             manifest = req.get("/manifest.webmanifest").json()
             assert manifest["start_url"] == "/app" and manifest["name"] == "Noryzi"
@@ -137,6 +137,32 @@ try:
             expect(page.locator("main")).to_contain_text(expected)
             expect(field).to_be_enabled()
         print("OK conversa direta, revisão de arquivo e porcentagens")
+        if os.getenv("NORYZI_WEB"):
+            toggle = page.get_by_role("button",name="Pesquisar na web",exact=True)
+            field.fill("Pesquise nos meus arquivos")
+            expect(toggle).to_have_attribute("aria-pressed","false")
+            field.fill("Pesquise sobre Santos Dumont")
+            expect(toggle).to_have_attribute("aria-pressed","true")
+            toggle.click()
+            expect(toggle).to_have_attribute("aria-pressed","false")
+            toggle.click()
+            for text, link in [("Pesquise sobre Santos Dumont","https://pt.wikipedia.org/wiki/"),
+                               ("Últimas notícias sobre tecnologia","https://news.google.com/rss/articles/")]:
+                field.fill(text)
+                expect(toggle).to_have_attribute("aria-pressed","true")
+                with page.expect_response("**/api/chat", timeout=160000) as response:
+                    field.press("Enter")
+                assert response.value.ok, response.value.text()
+                assert response.value.request.post_data_json["web"] is True
+                expect(field).to_be_enabled(timeout=160000)
+                expect(page.locator('main a[href^="'+link+'"]').first).to_be_visible(timeout=10000)
+                expect(toggle).to_have_attribute("aria-pressed","false")
+                print("OK", text, link, flush=True)
+            field.fill("Quanto é 18 + 7?")
+            with page.expect_response("**/api/chat") as response:
+                field.press("Enter")
+            assert response.value.request.post_data_json["web"] is False
+            expect(field).to_be_enabled()
         browser.close()
 
 finally:

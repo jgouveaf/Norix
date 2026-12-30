@@ -8,12 +8,13 @@ type Candidate = { title: string; url: string };
 type Source = Candidate & { text: string };
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
-async function read(url: string, signal: AbortSignal, html = false) {
+async function read(url: string, signal: AbortSignal, html = false, xml = false) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "Noryzi/0.6 (https://github.com/jgouveaf)" },
+    headers: { "User-Agent": "Noryzi/1.2 (https://github.com/jgouveaf)" },
     signal, redirect: "error", cache: "no-store",
   });
-  if (!response.ok || !response.body || !response.headers.get("content-type")?.includes(html ? "text/html" : "json"))
+  const mime = response.headers.get("content-type") || "";
+  if (!response.ok || !response.body || !mime.includes(xml ? "xml" : html ? "text/html" : "json"))
     throw new Error("Resposta inválida");
   const reader = response.body.getReader();
   const chunks: Buffer[] = [];
@@ -88,4 +89,39 @@ export function references(sources:Source[]) {
     (i+1)+". ["+clean(title).replace(/[[\]\\<>]/g,"")+" · "+new URL(url).hostname+"](<"+url+">)");
   return "\n\n---\n\n**Fontes consultadas · "+new Date().toLocaleDateString("pt-BR")+"**\n\n"+links.join("\n")+
     (links.length === 1 ? "\n\n_Apenas uma fonte disponível. Sem confirmação independente._" : "");
+}
+
+const day = (date: Date) => date.toLocaleDateString("pt-BR", {timeZone:"America/Sao_Paulo"});
+
+export function parseHeadlines(xml: string, today: boolean, now = Date.now()) {
+  const $ = load(xml, {xml:true});
+  const seen = new Set<string>();
+  const rows = $("item").toArray().map(node => {
+    const text = (key:string) => clean($(node).children(key).first().text());
+    return {title:text("title"), publisher:text("source"), url:text("link"), time:Date.parse(text("pubDate"))};
+  }).sort((a,b)=>b.time-a.time);
+  return rows.filter(row => {
+    if (!row.title || !row.publisher || !/^https:\/\/news\.google\.com\/rss\/articles\/[\w-]+(?:\?oc=\d+)?$/.test(row.url)) return false;
+    if (!Number.isFinite(row.time) || row.time > now || now-row.time > 7*86400000) return false;
+    if (today && day(new Date(row.time))!==day(new Date(now))) return false;
+    const key = row.title.toLowerCase();
+    if (seen.has(key) || seen.has(row.url)) return false;
+    seen.add(key); seen.add(row.url);
+    return true;
+  }).slice(0,5);
+}
+
+export async function headlines(query:string, today:boolean, parent:AbortSignal) {
+  const params = new URLSearchParams({hl:"pt-BR",gl:"BR",ceid:"BR:pt-419"});
+  if (query) params.set("q",query + (today ? " when:1d" : " when:7d"));
+  const feed = "https://news.google.com/rss" + (query ? "/search" : "") + "?" + params;
+  const xml = await read(feed,AbortSignal.any([parent,AbortSignal.timeout(12000)]),false,true);
+  const rows = parseHeadlines(xml,today);
+  if (!rows.length) return "";
+  const safe = (s:string) => s.replace(/[\\[\]<>()*_~\x60]/g,"").slice(0,240);
+  return "**Manchetes " + (today ? "de hoje" : "dos últimos 7 dias") + "**\n\n" +
+    rows.map(({title,url,publisher,time}) => {
+      const label = title.endsWith(" - "+publisher) ? title.slice(0,-publisher.length-3) : title;
+      return "- ["+safe(label)+"](<"+url+">) · "+safe(publisher)+" · "+day(new Date(time));
+    }).join("\n\n") + "\n\n_Google Notícias · horário de Brasília. Apenas manchetes, sem leitura integral das matérias._";
 }

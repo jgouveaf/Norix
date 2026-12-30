@@ -1,4 +1,5 @@
 "use client";
+import { webIntent } from "@/lib/web-intent";
 import { memo, isValidElement, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Hud } from "./hud";
 import { imageRequest } from "@/lib/image-request";
@@ -79,11 +80,12 @@ export default function ChatApp({ initialUser, hud=false }: { initialUser: User;
     reader.onloadend = () => setReading(false);
     reader.readAsDataURL(file);
   }
-  const [web, setWeb] = useState(false);
+  const [webChoice, setWebChoice] = useState<boolean | null>(null);
+  const [sendingWeb, setSendingWeb] = useState(false);
   const [attachment, setAttachment] = useState("");
   const [reading, setReading] = useState(false);
   const [revision, setRevision] = useState(0);
-  function resetFile() { setReview(false); setSeed(""); setFormat("square"); setStyle("natural"); setSteps(4); setDraw(false); setPhoto(""); setWeb(false); setAttachment(""); setRevision(v => v + 1); }
+  function resetFile() { setReview(false); setSeed(""); setFormat("square"); setStyle("natural"); setSteps(4); setDraw(false); setPhoto(""); setWebChoice(null); setAttachment(""); setRevision(v => v + 1); }
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState("");
   const [input, setInput] = useState("");
@@ -119,6 +121,8 @@ export default function ChatApp({ initialUser, hud=false }: { initialUser: User;
   }
   const release = releaseFor(model);
   const school = model === SCHOOL;
+  const search = webIntent(input);
+  const web = busy ? sendingWeb : webChoice ?? Boolean(release?.internet && search.auto && !draw && !attachment && !photo && !review);
   const reviewing = !!(review && release?.review && !draw && !web && !attachment && !photo);
   function choose(id: string) {
     if (reading || busyRef.current || !models.includes(id)) return; resetFile();
@@ -198,7 +202,7 @@ export default function ChatApp({ initialUser, hud=false }: { initialUser: User;
     if ((photo || excerpt) && content.length > 1200) { setError("Use até 1.200 caracteres na pergunta com anexo."); return; }
     const displayed = photo ? content + "\n\n🖼️ Imagem analisada localmente · não armazenada" : excerpt ? content + "\n\n📎 " + excerpt : content;
     if (!modelAvailable) { setError("Este modelo está desativado. Inicie uma conversa com os pesos Noryzi."); return; }
-    busyRef.current = true; setBusy(true); setError(""); setInput(""); setSaved("");
+    busyRef.current = true; setSendingWeb(web && !automatic && !draw); setBusy(true); setError(""); setInput(""); setSaved("");
     const userMessage = { id: crypto.randomUUID(), role: "user", content: displayed };
     const assistantId = crypto.randomUUID();
     setMessages(previous => [...previous, userMessage, { id: assistantId, role: "assistant", content: "" }]);
@@ -210,7 +214,7 @@ export default function ChatApp({ initialUser, hud=false }: { initialUser: User;
       if (!chatId) { const response = await fetch("/api/chats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error); chatId = data.chat.id; setActiveId(chatId); void loadChats().catch(()=>undefined); }
       if (draw || automatic) {
         setCreating(true);
-        setWeb(false); // A pesquisa vale só para este envio. Imagens ficam locais.
+        setWebChoice(null); // A pesquisa vale só para este envio. Imagens ficam locais.
         const response = await fetch("/api/images", { method:"POST", headers:{"Content-Type":"application/json"},
           body: JSON.stringify({chatId, requestId, prompt:content,
             ...(automatic ?? (release?.studio ? {format, style, steps, seed: seed ? Number(seed) : undefined} : {}))}) });
@@ -230,7 +234,7 @@ export default function ChatApp({ initialUser, hud=false }: { initialUser: User;
       const processLine = (line: string) => { if (!line.trim()) return; const event = JSON.parse(line) as StreamEvent;
         if (event.type === "done") ended = true;
         if (event.savedMemory) setSaved(event.savedMemory);
-        if (event.type === "delta") { if (!received && (photo || excerpt || web)) resetFile(); received = true; generated += event.text || ""; setMessages(previous => previous.map(message => message.id === assistantId ? { ...message, content: generated } : message)); }
+        if (event.type === "delta") { if (!received && (photo || excerpt || web)) resetFile(); if (!received) setWebChoice(null); received = true; generated += event.text || ""; setMessages(previous => previous.map(message => message.id === assistantId ? { ...message, content: generated } : message)); }
         if (event.type === "error") throw new Error(event.message || "A geração falhou.");
       };
       for (;;) { const { done, value } = await reader.read(); if (done) break; buffer += decoder.decode(value, { stream: true }); let index: number; while ((index = buffer.indexOf("\n")) !== -1) { processLine(buffer.slice(0, index)); buffer = buffer.slice(index + 1); } }
@@ -307,7 +311,7 @@ export default function ChatApp({ initialUser, hud=false }: { initialUser: User;
           field?.focus();field?.setSelectionRange(index,index);
         });
       }} busy={busy} creating={creating} online={!offline && modelAvailable} count={messages.length} answer={messages.at(-1)?.role==="assistant" ? messages.at(-1)?.content || "" : ""} onDictate={s=>setInput(old=>old ? old+" "+s : s)}/>}
-      <div className={hud && !messages.length ? "shrink-0 px-4" : "min-h-0 flex-1 overflow-y-auto px-4"}><div className={hud && !messages.length ? "pb-4" : "mx-auto max-w-3xl space-y-8 py-8"}>{messages.length ? messages.map(message => <MessageView key={message.id} message={message} model={model}/>) : hud ? <div className="text-center"><h1 className="text-lg font-semibold tracking-[0.36em] text-emerald-100">Noryzi</h1><p className="mt-2 text-sm text-emerald-100/65">Como posso ajudar?</p></div> : <div className="flex min-h-[50vh] flex-col items-center justify-center text-center"><div className="mb-5 rounded-2xl bg-indigo-500/15 p-4 text-indigo-300"><Sparkles size={32}/></div><h1 className="text-3xl font-semibold">{school ? "Noryzi Escola 0.9.3" : model === "nexus-code-static-v1" ? "Analisar código Python" : release ? "Converse com a " + labelFor(model) : "Noryzi Original"}</h1><p className="mt-3 max-w-md text-sm leading-6 text-zinc-500">{release?.clock ? "Experimente “Saí às 23:40 e levei 35 minutos”. Depois diga “Na verdade, levei 50 minutos” e “Como você chegou nisso?”." : release?.percent ? "Experimente “Aplique 15% de desconto em 280”. Depois peça “E se for 20%?” ou “Agora em Python”." : release?.plan ? "Experimente “Use [1, 2, 2, 4, 7], separe os pares, tire os repetidos, dobre e some”. Para revisar Python, cole os blocos com a identificação python." : release?.logic ? "Experimente “Na lista [12, 15, 18, 19], filtre múltiplos de 3 e ao menos 15”. Depois peça “Agora em Python”." : release?.reason ? "Experimente “Tenho 300 reais, 3 livros de 42,90 e 2 cadernos de 15, desconto de 10%, frete de 12, em 3 parcelas. Quanto sobra?” Depois peça “Agora em Python”." : school ? "Pesos próprios identificam o exercício e regras locais resolvem. Uma pergunta por vez, sem memória ou execução de código." : model === "nexus-code-static-v1" ? "Cole um código Python para verificar sintaxe e alguns padrões de erro sem executá-lo. Esta ferramenta tem escopo limitado e não substitui testes." : release?.compose ? "Experimente “Na lista [4, 2, 2, 7], pegue os pares, remova duplicados e some”. Depois diga “Agora em Python”." : release?.contextual ? "Experimente “Meu orçamento é de 300 reais” e depois “Gastei 80 com peças”. Para programar, peça “Crie um programa em Python para notas” e depois “Inclua testes”." : release?.nativeDialogue ? "Converse normalmente. Experimente “Me chamo Ana”, “Explique 36 dividido por 4” ou “Crie uma função de dobro em Python”. Cada resposta indica o motor usado." : release?.fastImages ? "Experimente “Desenhe um gato astronauta”. Para usar quatro passos em vez de dois, inclua “alta qualidade”." : release?.autoImage ? "Peça uma imagem direto aqui. Experimente “Desenhe um gato astronauta na Lua”." : release?.generate ? "Selecione Criar imagem para ilustrar uma ideia ou use Anexar imagem para analisar uma foto." : release?.vision ? "Cole uma captura com Ctrl+V ou escolha uma foto. Peça para ler um erro ou descrever o que aparece." : release?.web ? "Pesquise na internet com fontes, anexe um arquivo ou converse localmente." : release?.documents ? "Anexe um PDF com texto, DOCX, XLSX, CSV ou código de até 2 MB. Escolha um trecho e pergunte sobre ele." : release?.memory ? "Experimente dizer “Lembre que meu projeto se chama Aurora” e perguntar o nome em outro chat. Veja e apague registros em Memórias." : release?.python_check ? "Para revisar Python, cole seu código entre uma linha com ```python e outra com ```. Vou analisar o primeiro bloco sem executá-lo." : release ? "Pergunte ou peça ajuda com código. O modelo roda no seu computador." : "Gerador experimental de texto com pesos treinados por nós. Digite um começo de frase para continuar. Ele ainda não é um chatbot confiável e não usa o histórico para responder."}</p>
+      <div className={hud && !messages.length ? "shrink-0 px-4" : "min-h-0 flex-1 overflow-y-auto px-4"}><div className={hud && !messages.length ? "pb-4" : "mx-auto max-w-3xl space-y-8 py-8"}>{messages.length ? messages.map(message => <MessageView key={message.id} message={message} model={model}/>) : hud ? <div className="text-center"><h1 className="text-lg font-semibold tracking-[0.36em] text-emerald-100">Noryzi</h1><p className="mt-2 text-sm text-emerald-100/65">Como posso ajudar?</p></div> : <div className="flex min-h-[50vh] flex-col items-center justify-center text-center"><div className="mb-5 rounded-2xl bg-indigo-500/15 p-4 text-indigo-300"><Sparkles size={32}/></div><h1 className="text-3xl font-semibold">{school ? "Noryzi Escola 0.9.3" : model === "nexus-code-static-v1" ? "Analisar código Python" : release ? "Converse com a " + labelFor(model) : "Noryzi Original"}</h1><p className="mt-3 max-w-md text-sm leading-6 text-zinc-500">{release?.internet ? "Digite “Pesquise sobre Santos Dumont” ou “Últimas notícias sobre tecnologia”. Confira a consulta antes de enviar." : release?.clock ? "Experimente “Saí às 23:40 e levei 35 minutos”. Depois diga “Na verdade, levei 50 minutos” e “Como você chegou nisso?”." : release?.percent ? "Experimente “Aplique 15% de desconto em 280”. Depois peça “E se for 20%?” ou “Agora em Python”." : release?.plan ? "Experimente “Use [1, 2, 2, 4, 7], separe os pares, tire os repetidos, dobre e some”. Para revisar Python, cole os blocos com a identificação python." : release?.logic ? "Experimente “Na lista [12, 15, 18, 19], filtre múltiplos de 3 e ao menos 15”. Depois peça “Agora em Python”." : release?.reason ? "Experimente “Tenho 300 reais, 3 livros de 42,90 e 2 cadernos de 15, desconto de 10%, frete de 12, em 3 parcelas. Quanto sobra?” Depois peça “Agora em Python”." : school ? "Pesos próprios identificam o exercício e regras locais resolvem. Uma pergunta por vez, sem memória ou execução de código." : model === "nexus-code-static-v1" ? "Cole um código Python para verificar sintaxe e alguns padrões de erro sem executá-lo. Esta ferramenta tem escopo limitado e não substitui testes." : release?.compose ? "Experimente “Na lista [4, 2, 2, 7], pegue os pares, remova duplicados e some”. Depois diga “Agora em Python”." : release?.contextual ? "Experimente “Meu orçamento é de 300 reais” e depois “Gastei 80 com peças”. Para programar, peça “Crie um programa em Python para notas” e depois “Inclua testes”." : release?.nativeDialogue ? "Converse normalmente. Experimente “Me chamo Ana”, “Explique 36 dividido por 4” ou “Crie uma função de dobro em Python”. Cada resposta indica o motor usado." : release?.fastImages ? "Experimente “Desenhe um gato astronauta”. Para usar quatro passos em vez de dois, inclua “alta qualidade”." : release?.autoImage ? "Peça uma imagem direto aqui. Experimente “Desenhe um gato astronauta na Lua”." : release?.generate ? "Selecione Criar imagem para ilustrar uma ideia ou use Anexar imagem para analisar uma foto." : release?.vision ? "Cole uma captura com Ctrl+V ou escolha uma foto. Peça para ler um erro ou descrever o que aparece." : release?.web ? "Pesquise na internet com fontes, anexe um arquivo ou converse localmente." : release?.documents ? "Anexe um PDF com texto, DOCX, XLSX, CSV ou código de até 2 MB. Escolha um trecho e pergunte sobre ele." : release?.memory ? "Experimente dizer “Lembre que meu projeto se chama Aurora” e perguntar o nome em outro chat. Veja e apague registros em Memórias." : release?.python_check ? "Para revisar Python, cole seu código entre uma linha com ```python e outra com ```. Vou analisar o primeiro bloco sem executá-lo." : release ? "Pergunte ou peça ajuda com código. O modelo roda no seu computador." : "Gerador experimental de texto com pesos treinados por nós. Digite um começo de frase para continuar. Ele ainda não é um chatbot confiável e não usa o histórico para responder."}</p>
         {school && <div className="mt-5 grid max-w-xl gap-2 sm:grid-cols-2">
           {["Qual o plural de livro?", "Ana estudou na escola às 9h. Onde foi?", "18 + 7", "len('casa')"].map(example =>
             <button key={example} onClick={()=>setInput(example)} className="rounded-xl border border-white/10 px-4 py-3 text-left text-sm text-zinc-200 hover:bg-white/10">{example}</button>)}
@@ -368,13 +372,13 @@ export default function ChatApp({ initialUser, hud=false }: { initialUser: User;
               onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) addPhoto(file); }}/>
           </label>)}
         {!reviewing && !draw && release?.web && modelAvailable && !attachment && !photo && <button type="button" aria-pressed={web}
-          disabled={busy || reading} onClick={() => {setWeb(!web); setError("");}}
+          disabled={busy || reading} onClick={() => {setWebChoice(!web); setError("");}}
           className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-sm text-zinc-300 hover:bg-white/10 aria-pressed:border-indigo-400 aria-pressed:bg-indigo-500/20 aria-pressed:text-indigo-200">
           <Globe size={15}/> Pesquisar na web
         </button>}
         {creating && !draw && <p role="status" className="mb-2 text-sm text-violet-200">Criando sua imagem no computador… Pode levar alguns minutos.</p>}
         {busy && !creating && !draw && !web && messages.at(-1)?.content === "" && <p role="status" className="mb-2 text-xs text-indigo-200">Preparando resposta local… Após uma pausa, o carregamento pode demorar.</p>}
-        {web && !creating && <p role="status" className="mb-2 text-xs text-indigo-200">{busy ? "Consultando páginas e preparando a resposta…" : "Só neste envio. Termos da pergunta vão para Wikipédia, Wikinotícias e MDN. Não inclua dados pessoais."}</p>}
+        {web && !creating && <p role="status" className="mb-2 break-words text-xs text-indigo-200">{busy ? "Consultando páginas e preparando a resposta…" : release?.internet ? "Só neste envio para " + (search.headlines ? "Google Notícias" : "Wikipédia, Wikinotícias e MDN") + " · " + (search.query || (search.headlines ? "Manchetes gerais" : "Digite uma consulta")) + ". Evite dados pessoais. Clique no botão acima para cancelar." : "Só neste envio. Termos da pergunta vão para Wikipédia, Wikinotícias e MDN. Não inclua dados pessoais."}</p>}
         {!reviewing && !draw && !photo && !web && release?.documents && modelAvailable && <Attachment python={!!release.plan} key={revision} busy={busy || reading} loading={setReading} onChange={setAttachment}/>}</div><div className="flex items-end gap-3 rounded-2xl border border-white/15 bg-[#202128] p-3 shadow-xl"><textarea ref={composer} onPaste={event => {
         const file = event.clipboardData.files[0];
         if (reviewing || !file || !release?.vision) return;

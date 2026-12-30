@@ -133,6 +133,9 @@ class Handler(BaseHTTPRequestHandler):
             names = {item["name"] for item in models}
             if "nexus-1.0" in names and "nexus-1.1" not in names and clock_ready():
                 models.append({"name":"nexus-1.1","label":"Noryzi 1.1 · própria"})
+            names = {item["name"] for item in models}
+            if "nexus-1.1" in names and "nexus-1.2" not in names:
+                models.append({"name":"nexus-1.2","label":"Noryzi 1.2 · própria"})
             return self.reply(200, {"models": models})
         if self.path == "/api/health":
             return self.reply(200, {"status": "ready", "model": MODEL_ID, "engine": "pytorch-local"})
@@ -268,7 +271,7 @@ def warm_general():
         for _ in range(45):
             if open_available():
                 # Prepara o prefixo compartilhado sem consultar conversas ou gravar mensagens.
-                with gpu_slot(timeout=0), open_stream([{"role": "user", "content": "Oi"}], 1, release="nexus-1.1" if clock_ready() else "nexus-1.0") as response:
+                with gpu_slot(timeout=0), open_stream([{"role": "user", "content": "Oi"}], 1, release="nexus-1.2" if clock_ready() else "nexus-1.0") as response:
                     response.read()
                 return
             time.sleep(1)

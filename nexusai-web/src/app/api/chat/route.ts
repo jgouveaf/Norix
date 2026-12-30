@@ -1,6 +1,7 @@
 import { reviewWarning } from "@/lib/review-warning";
 import { prepareImage } from "@/lib/vision";
-import { research, webPrompt, references } from "@/lib/research";
+import { webIntent } from "@/lib/web-intent";
+import { headlines, research, webPrompt, references } from "@/lib/research";
 import releases from "../../../../releases.json";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
@@ -52,8 +53,14 @@ export async function POST(request: Request) {
     catch { return Response.json({error:"Imagem inválida. Use PNG, JPEG ou WebP estático de até 5 MB e 24 MP."},{status:400}); }
   }
   let sources = "";
-  if (web) {
-    const results = await research(content, request.signal);
+  let bulletin = "";
+  const search = web && releases.some(r => r.id === model && r.internet) ? webIntent(content) : null;
+  if (search?.headlines) {
+    try { bulletin = await headlines(search.query, search.today, request.signal); }
+    catch { return Response.json({error:"Não consegui acessar o Google Notícias. Confira a conexão e tente novamente."},{status:503}); }
+    if (!bulletin) return Response.json({error:"Nenhuma manchete recente encontrada. Tente outro assunto ou período."},{status:422});
+  } else if (web) {
+    const results = await research(search?.query ?? content, request.signal);
     if (!results.length) return Response.json({error:"Nenhuma página relevante pôde ser lida. Confira a conexão ou tente outros termos."},{status:422});
     prompt = webPrompt(content, results);
     sources = references(results);
@@ -95,7 +102,8 @@ export async function POST(request: Request) {
         if (terms.length) task.content += "\nConfira no código os termos técnicos exigidos no pedido: " + JSON.stringify(terms.slice(0,12));
       }
     }
-    upstream = await fetch(engineUrl("/api/chat"), {
+    // Manchetes são exibidas como recebidas, sem enviar o feed ao modelo.
+    upstream = bulletin ? new Response(JSON.stringify({message:{content:bulletin}})+"\n"+JSON.stringify({done:true})+"\n") : await fetch(engineUrl("/api/chat"), {
       method: "POST", headers: { "Content-Type": "application/json", ...engineHeaders() },
       body: JSON.stringify({ model, recent, priorText: (contextual || model === "nexus-0.9.4") && !review && !web && !image && !attachment && priorText && priorText.length > 2500 && !priorText.includes("📎") ? priorText.slice(0,12000) : undefined, moduleReview, plain: !review && !image && !web && (!attachment || moduleReview), image: jpeg, facts, messages: openModel ? messages : [{ role: "user", content }], stream: true, options: { num_predict: openModel ? 512 : 96 } }),
       signal: request.signal,
@@ -151,7 +159,7 @@ export async function POST(request: Request) {
         buffer += decoder.decode();
         if (buffer.trim()) await consume(buffer);
         if (!finished || (review && !answer.trim())) throw new Error("A conexão com o motor foi interrompida. Confira a conversa antes de tentar novamente.");
-        if (started && review && ["nexus-0.9.8","nexus-0.9.9","nexus-1.0","nexus-1.1"].includes(model)) {
+        if (started && review && ["nexus-0.9.8","nexus-0.9.9","nexus-1.0","nexus-1.1","nexus-1.2"].includes(model)) {
           const warning = reviewWarning(answer);
           if (warning) {
             answer += warning;
