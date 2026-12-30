@@ -124,6 +124,7 @@ try:
         assert review.value.ok, review.value.status
         expect(page.locator("main")).to_contain_text("Linha 512",timeout=20000)
         expect(page.locator("main")).to_contain_text("definição da linha 1")
+        expect(page.locator("main .prose-nexus").last).to_contain_text("inteiro.py · parte 1/1")
         for question, expected in [("Noryzi, aplique 12,5% de desconto em 240", "210,00"),
                                    ("E se for 20%?", "192,00"),
                                    ("Agora em Python", "calcular(240, 20)"),
@@ -150,6 +151,27 @@ try:
             expect(field).to_be_enabled(timeout=30000)
             expect(page.locator("main .prose-nexus").last).to_contain_text(expected)
         print("OK 1.3 correção, digitação e mudança de assunto",flush=True)
+        if os.getenv("NORYZI_EVAL"):
+            with page.expect_response("**/api/feedback") as rated:
+                page.get_by_role("button",name="👎 Errou").last.click()
+            assert rated.value.ok
+            if os.getenv("NEXUS_HUD"):
+                page.get_by_role("button",name="Abrir menu",exact=True).click()
+            page.get_by_role("link",name="Avaliações",exact=True).click()
+            item = page.locator("article").first
+            expect(item).to_contain_text("Como se chama meu projeto?")
+            item.get_by_role("textbox").fill("Pedir esclarecimento")
+            with page.expect_response("**/api/feedback") as saved:
+                item.get_by_role("button",name="Em ajuste",exact=True).click()
+            assert saved.value.ok
+            page.reload()
+            expect(item.get_by_role("textbox")).to_have_value("Pedir esclarecimento")
+            page.get_by_text("Gabarito de linguagem",exact=False).first.click()
+            expect(page.locator("details details")).to_have_count(28)
+            page.set_viewport_size({"width":390,"height":844})
+            assert page.evaluate("document.body.scrollWidth <= innerWidth")
+            print("OK painel, feedback, persistência e gabarito",flush=True)
+            page.goto("/app")
         if os.getenv("NORYZI_WEB"):
             toggle = page.get_by_role("button",name="Pesquisar na web",exact=True)
             field.fill("Pesquise nos meus arquivos")

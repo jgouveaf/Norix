@@ -52,6 +52,8 @@ model Message {
   chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
 
   generated GeneratedImage?
+  feedback Feedback?
+  replyToRequestId String?
   @@index([chatId, createdAt])
 }
 
@@ -59,4 +61,12 @@ model GeneratedImage {
   messageId String @id
   message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
   png Bytes
+}
+
+model Feedback {
+  messageId String @id
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  status String
+  criterion String @default("")
+  updatedAt DateTime @updatedAt
 }

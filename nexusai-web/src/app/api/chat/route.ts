@@ -1,3 +1,4 @@
+import { documentSource } from "@/lib/evaluation";
 import { reviewWarning } from "@/lib/review-warning";
 import { prepareImage } from "@/lib/vision";
 import { webIntent } from "@/lib/web-intent";
@@ -52,7 +53,9 @@ export async function POST(request: Request) {
     try { jpeg = await prepareImage(image); }
     catch { return Response.json({error:"Imagem inválida. Use PNG, JPEG ou WebP estático de até 5 MB e 24 MP."},{status:400}); }
   }
-  let sources = "";
+  const document = attachment && documentSource(attachment);
+  let sources = document ? "\n\n---\n\n**Fonte do anexo** · \x60"+document+"\x60" : "";
+  if (attachment && !moduleReview) prompt += "\nBaseie-se apenas no anexo. Cite a seção, página ou célula quando identificável. Se faltar evidência, diga o que faltou. Não invente referências.";
   let bulletin = "";
   const search = web && releases.some(r => r.id === model && r.internet) ? webIntent(content) : null;
   if (search?.headlines) {
@@ -170,8 +173,8 @@ export async function POST(request: Request) {
           answer += sources;
           send({ type: "delta", text: sources });
         }
-        if (started) await prisma.message.create({ data: { chatId, role: "assistant", content: answer } });
-        send({ type: "done", generated: started });
+        const saved = started ? await prisma.message.create({ data: { chatId, role: "assistant", content: answer, replyToRequestId: requestId },select:{id:true} }) : null;
+        send({ type: "done", generated: started, messageId:saved?.id });
       } catch (error) {
         if (started) {
           await prisma.message.create({ data: { chatId, role: "assistant", content: `${answer}\n\n[Resposta interrompida]` } }).catch(() => undefined);

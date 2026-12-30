@@ -1,5 +1,31 @@
 # Noryzi 1.3
 
+## Avaliações de trabalho
+
+No [chat](http://127.0.0.1:3000/app), abra o menu e entre em [Avaliações](http://127.0.0.1:3000/avaliacoes). Selecione Funcionou, Em ajuste ou Errou abaixo de uma resposta de texto. No painel, filtre por status e registre o resultado esperado. O gabarito de 28 conversas sintéticas é uma referência histórica da versão 1.3 e não mede o desempenho sobre documentos da empresa. As avaliações são privadas por conta e saem do banco ativo junto com a conversa. Backups anteriores podem preservar os registros.
+
+Para novas perguntas com anexo, a resposta exibe o nome e a parte do arquivo enviado. O sistema pede uma referência mais precisa quando disponível. A identificação da parte não comprova que a afirmação está correta. Verifique conteúdo, citação, formato e tom antes de aprovar. A aprovação de uma resposta nova com anexo sem a referência esperada passa para Em ajuste. Mensagens antigas podem não ter vínculo com a pergunta.
+
+Para corrigir falhas, revise primeiro o documento de origem e envie o trecho atualizado. Depois refine a instrução com exemplos, separe fluxos quando necessário e repita as mesmas perguntas com o critério registrado. A comparação de casos de trabalho é manual. Este painel não indexa uma base corporativa, não compartilha dados entre usuários e não treina a IA com votos.
+
+Para instalar em outra cópia, com o servidor parado, faça backup e rode na pasta nexusai-web.
+
+~~~powershell
+node node_modules/prisma/build/index.js migrate deploy
+node node_modules/prisma/build/index.js generate
+npm.cmd run build
+.\start.ps1
+~~~
+
+Para testar o painel em outro terminal na mesma pasta, use um banco temporário criado pelo próprio teste.
+
+~~~powershell
+npm.cmd test
+$env:NEXUS_HUD="1"
+$env:NORYZI_EVAL="1"
+py -3.12 -X utf8 scripts/check_dialogue.py
+~~~
+
 Abra [o chat](http://127.0.0.1:3000/app) e inicie uma conversa nova. Experimente “Meu projeto se chama Brisa”, “Agora ele se chama Horizonte” e “qual o nome do meu porjeto msm?”. Trocar de assunto limita o uso dos turnos anteriores no diálogo comum. O histórico e a memória persistente continuam salvos. O contexto próprio considera até 16 mensagens de usuário com até 280 caracteres cada.
 
 [Comparação lado a lado](nexusai-web/AVALIACAO-1.3.md). Um classificador próprio identifica intenções em português. Regras conferem se a frase corresponde à ação, tratam abreviações e reconstroem nomes e correções por conversa. O texto original permanece intacto. A 1.3 ainda usa Qwen local para pedidos abertos. Nenhuma alteração de pesos do Qwen.

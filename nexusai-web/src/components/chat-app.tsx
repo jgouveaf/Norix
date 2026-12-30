@@ -1,6 +1,8 @@
 "use client";
 import { webIntent } from "@/lib/web-intent";
 import { memo, isValidElement, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Feedback } from "./feedback";
+import type { FeedbackData } from "@/lib/evaluation";
 import { Hud } from "./hud";
 import { imageRequest } from "@/lib/image-request";
 import { formats, styles } from "@/lib/image-options";
@@ -28,8 +30,8 @@ const labelFor = (id: string) => {
 
 type User = { id: string; name: string; email: string; credits: number; isAdmin: boolean };
 type Chat = { id: string; title: string; model: string };
-type Message = { requestId?: string | null; generated?: {messageId:string} | null; id: string; role: string; content: string };
-type StreamEvent = { type: "delta" | "meta" | "done" | "error"; text?: string; credits?: number; message?: string; savedMemory?: string };
+type Message = { feedback?:FeedbackData | null; pending?:boolean; requestId?: string | null; generated?: {messageId:string} | null; id: string; role: string; content: string };
+type StreamEvent = { messageId?:string; type: "delta" | "meta" | "done" | "error"; text?: string; credits?: number; message?: string; savedMemory?: string };
 type Memory = { id: string; content: string };
 
 function codeText(node: ReactNode): string {
@@ -51,6 +53,7 @@ const MessageView = memo(function MessageView({ message, model }: { message: Mes
       <figcaption className="flex justify-end p-3"><a className="flex items-center gap-2 text-sm text-indigo-200 hover:underline" href={"/api/images?id="+message.id} download={"noryzi-"+message.id+".png"}><Download size={16}/> Baixar PNG</a></figcaption>
     </figure>}
     <div className="prose-nexus text-[15px]">{message.role === "user" && message.content.includes("\n\n📎 ") ? <div className="whitespace-pre-wrap break-words">{message.content.split("\n\n📎 ")[0]}<details className="mt-2"><summary className="cursor-pointer">📎 {message.content.split("\n\n📎 ")[1].split("\n")[0]}</summary><pre className="max-h-52 overflow-auto whitespace-pre-wrap text-xs">{message.content.slice(message.content.indexOf("📎 "))}</pre></details></div> : <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: ({href,children}) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-indigo-300 underline">{children}</a>, img: ({ alt }) => <span>{alt}</span>, pre: ({ children }) => <CodeBlock>{children}</CodeBlock> }}>{message.content}</ReactMarkdown>}</div>
+    {message.role==="assistant" && !message.pending && !message.generated && <Feedback id={message.id} initial={message.feedback}/>}
   </div></div>;
 });
 
@@ -205,7 +208,7 @@ export default function ChatApp({ initialUser, hud=false }: { initialUser: User;
     busyRef.current = true; setSendingWeb(web && !automatic && !draw); setBusy(true); setError(""); setInput(""); setSaved("");
     const userMessage = { id: crypto.randomUUID(), role: "user", content: displayed };
     const assistantId = crypto.randomUUID();
-    setMessages(previous => [...previous, userMessage, { id: assistantId, role: "assistant", content: "" }]);
+    setMessages(previous => [...previous, userMessage, { id: assistantId, role: "assistant", content: "", pending:true }]);
     let received = false; let generated = ""; let ended = false;
     let chatId = activeId;
     const lost = pending.current;
@@ -232,7 +235,11 @@ export default function ChatApp({ initialUser, hud=false }: { initialUser: User;
       if (!response.body) throw new Error("O navegador não recebeu o streaming.");
       const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = "";
       const processLine = (line: string) => { if (!line.trim()) return; const event = JSON.parse(line) as StreamEvent;
-        if (event.type === "done") ended = true;
+        if (event.type === "done") {
+          ended = true;
+          const savedId = event.messageId;
+          if(savedId) setMessages(previous=>previous.map(m=>m.id===assistantId?{...m,id:savedId,pending:false}:m));
+        }
         if (event.savedMemory) setSaved(event.savedMemory);
         if (event.type === "delta") { if (!received && (photo || excerpt || web)) resetFile(); if (!received) setWebChoice(null); received = true; generated += event.text || ""; setMessages(previous => previous.map(message => message.id === assistantId ? { ...message, content: generated } : message)); }
         if (event.type === "error") throw new Error(event.message || "A geração falhou.");
@@ -267,6 +274,7 @@ export default function ChatApp({ initialUser, hud=false }: { initialUser: User;
     <aside data-open={sidebarOpen} inert={hud && !sidebarOpen} className={`fixed inset-y-0 left-0 z-30 flex w-72 flex-col border-r border-white/5 bg-[#16171c] p-4 transition-transform md:static md:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
       <div className="mb-5 flex items-center justify-between px-2"><div className="flex items-center gap-2 text-lg font-bold"><Sparkles className="text-indigo-300" size={20}/> Noryzi</div><button aria-label="Fechar menu" className="md:hidden" onClick={() => setSidebarOpen(false)}><X size={20}/></button></div>
       <button onClick={newChat} disabled={busy} className="flex items-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-left text-sm font-medium hover:bg-white/5"><Plus size={18}/> Novo chat</button>
+      <Link href="/avaliacoes" className="mt-2 rounded-xl px-4 py-2 text-sm text-emerald-200 hover:bg-white/5">Avaliações</Link>
       {user.isAdmin && <Link href="/tasks" className="mt-3 rounded-xl border border-indigo-400/20 bg-indigo-400/10 px-4 py-3 text-sm text-indigo-200 hover:bg-indigo-400/15">Equipe de agentes →</Link>}
       <div className="mt-6 mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Conversas</div>
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">{chats.map(chat => <div key={chat.id} className={`group flex items-center rounded-lg ${activeId === chat.id ? "bg-white/10" : "hover:bg-white/5"}`}><button onClick={() => openChat(chat)} className="min-w-0 flex-1 truncate px-3 py-2 text-left text-sm text-zinc-300">{chat.title}{releaseFor(chat.model) && <span className="block text-xs text-zinc-500">{labelFor(chat.model)}</span>}</button><button aria-label={`Excluir ${chat.title}`} title="Excluir conversa" onClick={() => removeChat(chat)} className="mr-2 p-1 text-zinc-500 opacity-0 hover:text-red-300 group-hover:opacity-100 focus:opacity-100"><Trash2 size={15}/></button></div>)}{nextCursor && <button onClick={loadMore} className="w-full rounded-lg px-3 py-2 text-left text-xs text-indigo-300 hover:bg-white/5">Carregar mais conversas</button>}</div>
