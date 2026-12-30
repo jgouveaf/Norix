@@ -1,6 +1,7 @@
 """Servidor HTTP loopback para inferência da Nivulora, sem Ollama ou API externa."""
 import argparse
 import threading
+import time
 import sys
 import hmac
 import json
@@ -22,15 +23,28 @@ def school_ready():
     return all((LAB / "outputs/lab093b" / file).is_file() for file in ("vocab.json", "best.pt"))
 
 
+def percent_ready():
+    return all((LAB / "outputs/lab100" / name).is_file() for name in ("best.pt", "vocab.json"))
+
+
 def dialogue_ready():
     return all((LAB / "outputs/lab094" / name).is_file() for name in ("best.pt", "vocab.json"))
 
 
-def native_reply(history, prior_text=None, recent=None, compose=False, reason=False, logic=False, plan=False):
+def native_reply(history, prior_text=None, recent=None, compose=False, reason=False, logic=False, plan=False, percent=False):
     from mini_llm_scratch.src.dialogue import respond
     previous = next((m.get("content","") for m in reversed(history[:-1]) if m.get("role")=="user"), "")
     if isinstance(prior_text,str) and len(prior_text)<=12000:
         previous = prior_text
+    if percent:
+        from mini_llm_scratch.src.percent100 import reply as percentage
+        try:
+            prior = recent[-8:] if isinstance(recent, list) and all(isinstance(t, str) and len(t) <= 280 for t in recent) else []
+            answer = percentage(history[-1]["content"], previous, prior)
+            if answer:
+                return answer
+        except (OSError, RuntimeError, ValueError, KeyError):
+            pass  # Catálogo incompleto ainda permite as habilidades anteriores.
     if isinstance(recent,list) and all(isinstance(t,str) and len(t)<=280 for t in recent):
         if plan:
             from mini_llm_scratch.src.plan099 import reply
@@ -89,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
             if open_model_enabled() and open_available():
                 vision = vision_available()
                 models.extend({"name": key, "label": "Nivulora " + row["version"]}
-                              for key, row in RELEASES.items() if vision or not row.get("vision"))
+                              for key, row in RELEASES.items() if (vision or not row.get("vision")) and (not row.get("percent") or percent_ready()))
             if dialogue_ready() and not any(m["name"] == "nexus-0.9.4" for m in models):
                 models.append({"name":"nexus-0.9.4", "label":"Nivulora 0.9.4 · própria"})
             if dialogue_ready() and all((LAB / "outputs/lab095" / name).is_file() for name in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.5" for m in models):
@@ -102,6 +116,9 @@ class Handler(BaseHTTPRequestHandler):
                 models.append({"name":"nexus-0.9.8","label":"Nivulora 0.9.8 · própria"})
             if any(m["name"]=="nexus-0.9.8" for m in models) and all((LAB/"outputs/lab099"/f).is_file() for f in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.9" for m in models):
                 models.append({"name":"nexus-0.9.9","label":"Nivulora 0.9.9 · própria"})
+            names = {item["name"] for item in models}
+            if "nexus-0.9.9" in names and "nexus-1.0" not in names and percent_ready():
+                models.append({"name":"nexus-1.0","label":"Nivulora 1.0 · própria"})
             return self.reply(200, {"models": models})
         if self.path == "/api/health":
             return self.reply(200, {"status": "ready", "model": MODEL_ID, "engine": "pytorch-local"})
@@ -165,7 +182,7 @@ class Handler(BaseHTTPRequestHandler):
                 if native_mode and not own and not diagnosis and dialogue_ready():
                     try:
                         recent = request.get("recent") if RELEASES[model_id].get("contextual") else None
-                        own = native_reply(history, request.get("priorText"), recent, RELEASES[model_id].get("compose",False), RELEASES[model_id].get("reason",False), RELEASES[model_id].get("logic",False), RELEASES[model_id].get("plan",False))
+                        own = native_reply(history, request.get("priorText"), recent, RELEASES[model_id].get("compose",False), RELEASES[model_id].get("reason",False), RELEASES[model_id].get("logic",False), RELEASES[model_id].get("plan",False), RELEASES[model_id].get("percent",False))
                     except (OSError, RuntimeError, ValueError, ImportError, KeyError):
                         self.log_message("Modelo próprio indisponível. Usando motor geral.")
                 if facts and not own:
@@ -219,6 +236,21 @@ class Handler(BaseHTTPRequestHandler):
             super().log_message(format, *args)
 
 
+def warm_general():
+    if not open_model_enabled():
+        return
+    try:
+        for _ in range(45):
+            if open_available():
+                # Prepara o prefixo compartilhado sem consultar conversas ou gravar mensagens.
+                with open_stream([{"role": "user", "content": "Oi"}], 1, release="nexus-1.0") as response:
+                    response.read()
+                return
+            time.sleep(1)
+    except (OSError, ValueError, KeyError):
+        print("Pré-carga do motor geral indisponível.", flush=True)
+
+
 def warm_native():
     if not dialogue_ready():
         return
@@ -227,6 +259,9 @@ def warm_native():
         torch.set_num_threads(min(2, torch.get_num_threads()))
         native_reply([{"role": "user", "content": "Oi"}], recent=[],
                      compose=True, reason=True, logic=True, plan=True)
+        if percent_ready():
+            from mini_llm_scratch.src.lab100 import load
+            load()
     except Exception as exc:
         print(f"Pré-carga local indisponível ({type(exc).__name__}).", flush=True)
 
@@ -247,6 +282,7 @@ def main():
     try:
         print(f"Motor Nivulora pronto em 127.0.0.1:{args.port}", flush=True)
         threading.Thread(target=warm_native, daemon=True).start()
+        threading.Thread(target=warm_general, daemon=True).start()
         server.serve_forever()
     except KeyboardInterrupt:
         pass

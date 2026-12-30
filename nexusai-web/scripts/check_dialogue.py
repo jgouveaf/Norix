@@ -34,7 +34,7 @@ try:
         page.goto("/app" if os.getenv("NEXUS_HUD") else "/")
         field = page.get_by_label("Pergunta", exact=True)
         expect(field).to_be_enabled(timeout=40000)
-        expect(page.locator("select[aria-label=\"Recurso Nivulora\"]")).to_have_value("nexus-0.9.9")
+        expect(page.locator("select[aria-label=\"Recurso Nivulora\"]")).to_have_value("nexus-1.0")
         if os.getenv("NEXUS_HUD"):
             manifest = req.get("/manifest.webmanifest").json()
             assert manifest["start_url"] == "/app" and manifest["name"] == "Nivulora"
@@ -124,7 +124,16 @@ try:
         assert review.value.ok, review.value.status
         expect(page.locator("main")).to_contain_text("Linha 512",timeout=20000)
         expect(page.locator("main")).to_contain_text("definição da linha 1")
-        print("OK conversa direta e revisão de arquivo")
+        for question, expected in [("Aplique 12,5% de desconto em 240", "210,00"),
+                                   ("E se for 20%?", "192,00"),
+                                   ("Agora em Python", "calcular(240, 20)")]:
+            field.fill(question)
+            with page.expect_response("**/api/chat", timeout=30000) as reply:
+                field.press("Enter")
+            assert reply.value.ok
+            expect(page.locator("main")).to_contain_text(expected)
+            expect(field).to_be_enabled()
+        print("OK conversa direta, revisão de arquivo e porcentagens")
         browser.close()
 
 finally:

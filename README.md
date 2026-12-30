@@ -1,4 +1,54 @@
-# Nivulora 0.9.9
+# Nivulora 1.0
+
+Abra [o app](http://127.0.0.1:3000/app) e crie uma conversa com **Nivulora 1.0**. As conversas anteriores mantêm seu perfil. Experimente estas três mensagens em sequência.
+
+1. Aplique 12,5% de desconto em 240
+2. E se for 20%?
+3. Agora em Python
+
+A primeira resposta indica 210,00. A segunda usa a mesma base e chega a 192,00. O código deve chamar `calcular(240, 20)`. O contexto aceita correções consecutivas nos últimos oito pedidos contíguos. Um novo assunto interrompe essa sequência.
+
+O novo classificador PyTorch foi treinado do zero em CPU com 152 exemplos expandidos, 6 de validação e 12 de teste. A época 3 teve a menor perda de validação (0,9425). Acertou 11/12 intenções reservadas. Confundiu “quero somar 2 e 7” com uma razão. O interpretador também exige um enunciado percentual completo, argumentos compatíveis e confiança mínima de 0,45. Cálculos e geração de funções usam regras locais, com Decimal e arredondamento para duas casas no texto. Use valores positivos ou zero e vírgula decimal, sem separador de milhar. A função Python gerada exemplifica a fórmula sem o arredondamento de exibição. O modelo geral continua necessário para perguntas abertas e formulações fora da cobertura.
+
+## Reprodução no Windows
+
+A partir da raiz, em ambiente já instalado, o treino é necessário apenas se faltar `mini_llm_scratch/outputs/lab100/best.pt`. Pesos de laboratório ficam locais, fora do Git. A pasta de saída deve estar ausente para treinar e o comando não sobrescreve checkpoints. Preserve também os laboratórios anteriores.
+
+~~~powershell
+cd mini_llm_scratch
+.\.venv\Scripts\python.exe -X utf8 -m src.lab100 train
+.\.venv\Scripts\python.exe -X utf8 -m src.lab100 evaluate
+cd ..\nexusai-web
+npm.cmd run build
+.\start.ps1
+~~~
+
+Em outro terminal na pasta `nexusai-web`, com o motor geral habilitado para a comparação, use os comandos abaixo.
+
+~~~powershell
+node --env-file=.env scripts/latency.mjs nexus-0.9.9 --compare
+node --env-file=.env scripts/latency.mjs nexus-1.0 --compare
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 -m unittest discover -s native_engine -p "test_*.py"
+npm.cmd run lint
+npm.cmd test
+node --import tsx scripts/check-image-request.ts
+$env:NEXUS_HUD = "1"
+py -3.12 -X utf8 scripts/check_dialogue.py
+~~~
+
+## Medição local da 1.0
+
+O roteiro dirigido incluiu cinco porcentagens, uma saudação, uma soma e uma pergunta científica. O motor próprio respondeu 2/8 na 0.9.9 e 7/8 na 1.0. A amostra favorece a habilidade nova e não estima a proporção de uso geral. Nas cinco porcentagens, a mediana até o primeiro conteúdo passou de 408 ms para 10 ms e até o fim de 11.096 ms para 11 ms. As respostas locais são mais curtas. O tempo de uma resposta científica completa foi 5,53 s na 0.9.9 e 6,18 s na 1.0. Não há ganho geral demonstrado. Medições diretas do servidor, uma rodada por versão, limite de 512 tokens.
+
+Quando habilitado, o motor geral recebe uma única saudação sintética de um token de saída em segundo plano na partida. Não grava conversa. O primeiro pedido geral após reiniciar começou em 3,57 s antes e em 0,63 s depois dessa mudança na 1.0. O trabalho foi antecipado e ainda pode haver espera se o usuário chegar antes da preparação. O chat em andamento dispensa a consulta ao catálogo a cada envio da 1.0. A autorização e a validação do perfil continuam no servidor.
+
+## Verificações da 1.0
+
+Passaram build, lint, 28 testes Python, suíte web, 26 casos de roteamento, conversa no Chromium com arquivo Python e correção de taxa seguida de código, e `npm.cmd run test:real` (inclui perfis antigos). O teste de política desativa o motor geral e verifica o resultado de 17% de 350 sem acesso ao Qwen.
+
+Execute `py -3.12 -X utf8 scripts/check_generation.py` separadamente. Na execução simultânea com a suíte real a GPU chegou a 100% e o renderizador foi interrompido manualmente após a demora. Isoladamente, o primeiro PNG levou 56,89 s e o segundo 10,17 s. Download, histórico, isolamento e exclusão passaram. A concorrência pesada na mesma GPU continua sendo uma limitação.
+
+## Histórico da Nivulora 0.9.9
 
 Nivulora é o novo nome do aplicativo. Os identificadores `nexus-*`, variáveis `NEXUS_*`, diretórios, banco e checkpoints continuam compatíveis. Os registros históricos conservam o nome antigo.
 
