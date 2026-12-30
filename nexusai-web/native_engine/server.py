@@ -1,5 +1,7 @@
-"""Servidor HTTP loopback para inferência da Nivulora, sem Ollama ou API externa."""
+"""Servidor HTTP loopback para inferência da Noryzi, sem Ollama ou API externa."""
 import argparse
+from contextlib import ExitStack
+from native_engine.gpu_slot import gpu_slot
 import threading
 import time
 import sys
@@ -95,36 +97,40 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/api/tags":
             models = [
-                {"name": MODEL_ID, "label": "Nivulora Original · experimental"},
+                {"name": MODEL_ID, "label": "Noryzi Original · experimental"},
                 {"name": CODE_MODEL_ID, "label": "Análise estática de Python"},
             ]
             if school_ready():
-                models.append({"name": SCHOOL_ID, "label": "Nivulora Escola 0.9.3"})
+                models.append({"name": SCHOOL_ID, "label": "Noryzi Escola 0.9.3"})
             if open_model_enabled() and open_available():
                 vision = vision_available()
-                models.extend({"name": key, "label": "Nivulora " + row["version"]}
+                models.extend({"name": key, "label": "Noryzi " + row["version"]}
                               for key, row in RELEASES.items() if (vision or not row.get("vision")) and (not row.get("percent") or percent_ready()))
             if dialogue_ready() and not any(m["name"] == "nexus-0.9.4" for m in models):
-                models.append({"name":"nexus-0.9.4", "label":"Nivulora 0.9.4 · própria"})
+                models.append({"name":"nexus-0.9.4", "label":"Noryzi 0.9.4 · própria"})
             if dialogue_ready() and all((LAB / "outputs/lab095" / name).is_file() for name in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.5" for m in models):
-                models.append({"name":"nexus-0.9.5","label":"Nivulora 0.9.5 · própria"})
+                models.append({"name":"nexus-0.9.5","label":"Noryzi 0.9.5 · própria"})
             if dialogue_ready() and all((LAB / "outputs" / lab / name).is_file() for lab in ("lab095","lab096") for name in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.6" for m in models):
-                models.append({"name":"nexus-0.9.6","label":"Nivulora 0.9.6 · própria"})
+                models.append({"name":"nexus-0.9.6","label":"Noryzi 0.9.6 · própria"})
             if any(m["name"]=="nexus-0.9.6" for m in models) and all((LAB/"outputs/lab097"/f).is_file() for f in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.7" for m in models):
-                models.append({"name":"nexus-0.9.7","label":"Nivulora 0.9.7 · própria"})
+                models.append({"name":"nexus-0.9.7","label":"Noryzi 0.9.7 · própria"})
             if any(m["name"]=="nexus-0.9.7" for m in models) and all((LAB/"outputs/lab098"/f).is_file() for f in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.8" for m in models):
-                models.append({"name":"nexus-0.9.8","label":"Nivulora 0.9.8 · própria"})
+                models.append({"name":"nexus-0.9.8","label":"Noryzi 0.9.8 · própria"})
             if any(m["name"]=="nexus-0.9.8" for m in models) and all((LAB/"outputs/lab099"/f).is_file() for f in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.9" for m in models):
-                models.append({"name":"nexus-0.9.9","label":"Nivulora 0.9.9 · própria"})
+                models.append({"name":"nexus-0.9.9","label":"Noryzi 0.9.9 · própria"})
             names = {item["name"] for item in models}
             if "nexus-0.9.9" in names and "nexus-1.0" not in names and percent_ready():
-                models.append({"name":"nexus-1.0","label":"Nivulora 1.0 · própria"})
+                models.append({"name":"nexus-1.0","label":"Noryzi 1.0 · própria"})
             return self.reply(200, {"models": models})
         if self.path == "/api/health":
             return self.reply(200, {"status": "ready", "model": MODEL_ID, "engine": "pytorch-local"})
         self.reply(404, {"error": "Rota não encontrada."})
 
     def do_POST(self):
+        with ExitStack() as resources:
+            self.handle_chat(resources)
+
+    def handle_chat(self, resources):
         if not self.authorized():
             return
         if self.path != "/api/chat":
@@ -142,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
             own = None
             native_mode = RELEASES.get(model_id, {}).get("nativeDialogue") and request.get("plain") is True and not request.get("image")
             if model_id in RELEASES and not open_model_enabled() and not native_mode:
-                return self.reply(403, {"error": "Pesos de terceiros desativados na Nivulora."})
+                return self.reply(403, {"error": "Pesos de terceiros desativados na Noryzi."})
             image = request.get("image")
             if image is not None:
                 if not RELEASES.get(model_id, {}).get("vision") or len(prompt) > 1200:
@@ -193,7 +199,12 @@ class Handler(BaseHTTPRequestHandler):
                 if not own and not open_model_enabled():
                     return self.reply(403, {"error":"Pedido fora do escopo dos pesos próprios."})
                 if not own:
-                    open_response = open_stream(history, min(max_tokens, 512), release=model_id, image=image)
+                    try:
+                        resources.enter_context(gpu_slot())
+                    except TimeoutError:
+                        return self.reply(429, {"error": "GPU ocupada. Tente novamente em instantes."})
+                    open_response = resources.enter_context(
+                        open_stream(history, min(max_tokens, 512), release=model_id, image=image))
         except (ValueError, KeyError, TypeError, UnicodeDecodeError, json.JSONDecodeError):
             return self.reply(400, {"error": "Pedido inválido."})
         except (OSError, TimeoutError):
@@ -243,7 +254,7 @@ def warm_general():
         for _ in range(45):
             if open_available():
                 # Prepara o prefixo compartilhado sem consultar conversas ou gravar mensagens.
-                with open_stream([{"role": "user", "content": "Oi"}], 1, release="nexus-1.0") as response:
+                with gpu_slot(timeout=0), open_stream([{"role": "user", "content": "Oi"}], 1, release="nexus-1.0") as response:
                     response.read()
                 return
             time.sleep(1)
@@ -267,7 +278,7 @@ def warm_native():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Motor local da Nivulora com pesos próprios.")
+    parser = argparse.ArgumentParser(description="Motor local da Noryzi com pesos próprios.")
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
     parser.add_argument("--port", type=int, default=8002)
     args = parser.parse_args()
@@ -280,7 +291,7 @@ def main():
     Handler.token = token
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     try:
-        print(f"Motor Nivulora pronto em 127.0.0.1:{args.port}", flush=True)
+        print(f"Motor Noryzi pronto em 127.0.0.1:{args.port}", flush=True)
         threading.Thread(target=warm_native, daemon=True).start()
         threading.Thread(target=warm_general, daemon=True).start()
         server.serve_forever()

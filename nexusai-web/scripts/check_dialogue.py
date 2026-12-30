@@ -34,12 +34,12 @@ try:
         page.goto("/app" if os.getenv("NEXUS_HUD") else "/")
         field = page.get_by_label("Pergunta", exact=True)
         expect(field).to_be_enabled(timeout=40000)
-        expect(page.locator("select[aria-label=\"Recurso Nivulora\"]")).to_have_value("nexus-1.0")
+        expect(page.locator("select[aria-label=\"Recurso Noryzi\"]")).to_have_value("nexus-1.0")
         if os.getenv("NEXUS_HUD"):
             manifest = req.get("/manifest.webmanifest").json()
-            assert manifest["start_url"] == "/app" and manifest["name"] == "Nivulora"
-            expect(page).to_have_title("Nivulora")
-            expect(page.get_by_role("heading", name="Nivulora", exact=True)).to_be_visible()
+            assert manifest["start_url"] == "/app" and manifest["name"] == "Noryzi"
+            expect(page).to_have_title("Noryzi")
+            expect(page.get_by_role("heading", name="Noryzi", exact=True)).to_be_visible()
             expect(page.get_by_text("Pronto",exact=True)).to_be_visible()
             page.screenshot(path=str(Path(os.environ["TEMP"])/"hud099.png"))
             page.set_viewport_size({"width":390,"height":844})
@@ -124,7 +124,7 @@ try:
         assert review.value.ok, review.value.status
         expect(page.locator("main")).to_contain_text("Linha 512",timeout=20000)
         expect(page.locator("main")).to_contain_text("definição da linha 1")
-        for question, expected in [("Aplique 12,5% de desconto em 240", "210,00"),
+        for question, expected in [("Noryzi, aplique 12,5% de desconto em 240", "210,00"),
                                    ("E se for 20%?", "192,00"),
                                    ("Agora em Python", "calcular(240, 20)")]:
             field.fill(question)

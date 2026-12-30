@@ -1,6 +1,10 @@
-# Nivulora 1.0
+# Noryzi 1.0
 
-Abra [o app](http://127.0.0.1:3000/app) e crie uma conversa com **Nivulora 1.0**. As conversas anteriores mantêm seu perfil. Experimente estas três mensagens em sequência.
+Noryzi é o novo nome da Nivulora. Conversas e identificadores antigos continuam válidos. O chat geral e a renderização compartilham uma trava por usuário do Windows no arquivo `~/.noryzi-gpu.lock`. O sistema operacional libera a trava ao encerrar o processo. A espera máxima pela trava é de 150 s no chat geral e 100 s no renderizador. O processamento próprio em CPU continua disponível.
+
+Para repetir o teste simultâneo, na pasta `nexusai-web` com o motor ativo, execute `$env:NEXUS_TEST_QUEUE="1"` e depois `py -3.12 -X utf8 scripts/check_generation.py`. Em uma rodada, durante a geração de um PNG, a conta local terminou em 0,28 s e o chat geral respondeu com o nome correto em 46,84 s incluindo espera. A segunda imagem levou 10,28 s. O teste verificou o nome do download, conteúdo do PNG, histórico e isolamento.
+
+Abra [o app](http://127.0.0.1:3000/app) e crie uma conversa com **Noryzi 1.0**. As conversas anteriores mantêm seu perfil. Experimente estas três mensagens em sequência.
 
 1. Aplique 12,5% de desconto em 240
 2. E se for 20%?
@@ -46,15 +50,15 @@ Quando habilitado, o motor geral recebe uma única saudação sintética de um t
 
 Passaram build, lint, 28 testes Python, suíte web, 26 casos de roteamento, conversa no Chromium com arquivo Python e correção de taxa seguida de código, e `npm.cmd run test:real` (inclui perfis antigos). O teste de política desativa o motor geral e verifica o resultado de 17% de 350 sem acesso ao Qwen.
 
-Execute `py -3.12 -X utf8 scripts/check_generation.py` separadamente. Na execução simultânea com a suíte real a GPU chegou a 100% e o renderizador foi interrompido manualmente após a demora. Isoladamente, o primeiro PNG levou 56,89 s e o segundo 10,17 s. Download, histórico, isolamento e exclusão passaram. A concorrência pesada na mesma GPU continua sendo uma limitação.
+Antes da trava de GPU, na execução simultânea com a suíte real a GPU chegou a 100% e o renderizador foi interrompido manualmente após a demora. Isoladamente, o primeiro PNG levou 56,89 s e o segundo 10,17 s. Download, histórico, isolamento e exclusão passaram. A concorrência pesada na mesma GPU continua sendo uma limitação.
 
-## Histórico da Nivulora 0.9.9
+## Histórico da Noryzi 0.9.9
 
-Nivulora é o novo nome do aplicativo. Os identificadores `nexus-*`, variáveis `NEXUS_*`, diretórios, banco e checkpoints continuam compatíveis. Os registros históricos conservam o nome antigo.
+Noryzi é o novo nome do aplicativo. Os identificadores `nexus-*`, variáveis `NEXUS_*`, diretórios, banco e checkpoints continuam compatíveis. Os registros históricos conservam o nome antigo.
 
 O motor prepara o diálogo próprio em segundo plano. Quando habilitado, o Qwen permanece carregado por uma hora de inatividade, o que mantém cerca de 3 GB de VRAM em uso neste computador com CUDA. Depois do repouso ainda pode haver espera. Para restaurar os dez minutos anteriores, execute `$env:NEXUS_IDLE_SECONDS=600` antes de iniciar. Para medir, com o serviço ativo, execute `node --env-file=.env scripts/latency.mjs` em `nexusai-web`. As colunas mostram pergunta, motor, milissegundos até o primeiro conteúdo, milissegundos até o fim e início da resposta. A medição exclui navegador, autenticação e banco.
 
-Abra [Nivulora HUD](http://127.0.0.1:3000/app) ou [o chat clássico](http://127.0.0.1:3000/). Selecione a 0.9.9 em uma conversa nova. O HUD ganhou núcleo animado, indicação da origem das respostas e três atalhos que preenchem a mensagem para você revisar antes de enviar.
+Abra [Noryzi HUD](http://127.0.0.1:3000/app) ou [o chat clássico](http://127.0.0.1:3000/). Selecione a 0.9.9 em uma conversa nova. O HUD ganhou núcleo animado, indicação da origem das respostas e três atalhos que preenchem a mensagem para você revisar antes de enviar.
 
 1. Clique em **Resolver por etapas** e envie o exemplo. O total é 12.
 2. Diga “Na verdade, calcule a média”. O resultado passa a 6. Para desfazer a última operação use “Volta um passo”.

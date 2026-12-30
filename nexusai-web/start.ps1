@@ -89,7 +89,7 @@ try {
         } catch { }
         Start-Sleep -Milliseconds 250
     }
-    if (-not $ready) { throw 'O motor Nivulora não iniciou. Confira Python, checkpoint e porta 8002.' }
+    if (-not $ready) { throw 'O motor Noryzi não iniciou. Confira Python, checkpoint e porta 8002.' }
     if ($openProcess) {
         $modelReady = $false
         for ($i = 0; $i -lt 120; $i++) {
@@ -133,11 +133,11 @@ try {
                 } catch { }
                 Start-Sleep -Milliseconds 500
             }
-            if (-not $agentReady) { throw 'Runtime de agentes Nivulora não iniciou. Confira aethercore/.venv e a porta 8010.' }
-            Write-Host 'Equipe Nivulora pronta em 127.0.0.1:8010.'
+            if (-not $agentReady) { throw 'Runtime de agentes Noryzi não iniciou. Confira aethercore/.venv e a porta 8010.' }
+            Write-Host 'Equipe Noryzi pronta em 127.0.0.1:8010.'
         }
     }
-    Write-Host 'Motor Nivulora pronto. Abrindo app em http://127.0.0.1:3000'
+    Write-Host 'Motor Noryzi pronto. Abrindo app em http://127.0.0.1:3000'
     if ($autoBackup) {
         $backupJob = Start-Job -ArgumentList $python,$backupScript -ScriptBlock {
             param($exe,$scriptPath)

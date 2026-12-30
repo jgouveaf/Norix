@@ -19,8 +19,8 @@ export async function POST(request: Request) {
   const parsed = z.object({ model: z.string().min(1).max(200) }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Modelo inválido." }, { status: 400 });
   let models: string[];
-  try { models = await installedModels(); } catch { return Response.json({ error: "Motor Nivulora indisponível." }, { status: 503 }); }
-  if (!models.includes(parsed.data.model)) return Response.json({ error: "Modelo Nivulora não disponível." }, { status: 400 });
+  try { models = await installedModels(); } catch { return Response.json({ error: "Motor Noryzi indisponível." }, { status: 503 }); }
+  if (!models.includes(parsed.data.model)) return Response.json({ error: "Modelo Noryzi não disponível." }, { status: 400 });
   const chat = await prisma.chat.create({ data: { title: "Nova conversa", userId: user.id, model: parsed.data.model } });
   return Response.json({ chat }, { status: 201 });
 }

@@ -1,6 +1,6 @@
-# Nivulora — chat local e equipe de agentes
+# Noryzi — chat local e equipe de agentes
 
-## Versões da Nivulora
+## Versões da Noryzi
 
 ### Nexus 0.4 • memórias por conta
 

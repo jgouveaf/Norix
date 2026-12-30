@@ -33,7 +33,7 @@ def normalize(s):
     s = unicodedata.normalize("NFKD", s.casefold())
     s = "".join(c for c in s if not unicodedata.combining(c))
     s = " ".join(s.replace("%", " por cento ").split()).strip(" ?!.")
-    return re.sub(r"^(?:nivulora,? |por favor,? |me diga )+", "", s)
+    return re.sub(r"^(?:(?:noryzi|nivulora),? |por favor,? |me diga )+", "", s)
 
 
 def parse(s):

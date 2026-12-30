@@ -14,6 +14,6 @@ export async function POST(request: Request) {
     return Response.json(response.ok ? data : { error: data.detail || "Falha ao iniciar a tarefa." },
       { status: response.status });
   } catch {
-    return Response.json({ error: "Runtime Nivulora indisponível. Verifique o serviço local." }, { status: 503 });
+    return Response.json({ error: "Runtime Noryzi indisponível. Verifique o serviço local." }, { status: 503 });
   }
 }

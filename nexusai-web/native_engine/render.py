@@ -8,6 +8,12 @@ from pathlib import Path
 
 
 def generate(job, pipe):
+    from native_engine.gpu_slot import gpu_slot
+    with gpu_slot(timeout=100):
+        return render_exclusive(job, pipe)
+
+
+def render_exclusive(job, pipe):
     prompt = job["prompt"].strip()
     width, height = job["width"], job["height"]
     steps, seed = job["steps"], job["seed"]

@@ -32,7 +32,7 @@ try:
         csrf = req.get("/api/auth/csrf").json()["csrfToken"]
         req.post("/api/auth/callback/credentials",form={**account,"csrfToken":csrf,"json":"true"})
         page.goto("/")
-        page.get_by_label("Recurso Nivulora").select_option("nexus-escola-0.9.3",timeout=30000)
+        page.get_by_label("Recurso Noryzi").select_option("nexus-escola-0.9.3",timeout=30000)
         field = page.get_by_label("Exercício", exact=True)
         expect(field).to_have_attribute("maxlength","240")
         for question,expected in [

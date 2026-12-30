@@ -8,6 +8,7 @@ const cases = [
   ["Me faz uma imagem realista de um barco","square","photo"],
   ["Crie uma imagem de um gato", "square", "natural"],
   ["Nivulora, desenha um dragão", "square", "natural"],
+  ["Noryzi, desenha um dragão", "square", "natural"],
   ["Nexus, desenha um dragão", "square", "natural"],
   ["Você pode gerar uma foto vertical de um cachorro?", "portrait", "photo"],
   ["Por favor, faz pra mim uma arte horizontal em guache", "landscape", "gouache"],

@@ -82,6 +82,45 @@ try:
         print("Renderizando",flush=True)
         with page.expect_response(lambda r:r.url.endswith(("/api/images","/api/chat")),timeout=330000) as result:
             field.press("Enter")
+            if os.getenv("NEXUS_TEST_QUEUE"):
+                import json
+                import sys
+                sys.path.insert(0, str(Path.cwd()))
+                from native_engine.gpu_slot import gpu_slot
+                # Confirma que o renderizador já tomou a GPU antes de enviar o chat.
+                for _ in range(300):
+                    try:
+                        with gpu_slot(timeout=0):
+                            pass
+                    except TimeoutError:
+                        page.wait_for_timeout(4500)
+                        try:
+                            with gpu_slot(timeout=0):
+                                pass
+                        except TimeoutError:
+                            break
+                    page.wait_for_timeout(200)
+                else:
+                    raise AssertionError("Não observou uso da GPU")
+
+                def ask(text):
+                    payload = dict(chatId=chat("nexus-1.0"),model="nexus-1.0",content=text,requestId=str(uuid.uuid4()))
+                    start = time.monotonic()
+                    r = req.post("/api/chat", data=payload, timeout=220000)
+                    assert r.ok, r.text()
+                    print(text, round(time.monotonic()-start, 2), r.text()[:140], flush=True)
+                    events = [json.loads(line) for line in r.text().splitlines()]
+                    return "".join(e["text"] for e in events if e["type"] == "delta")
+
+                assert "59,50" in ask("Noryzi, quanto é 17% de 350?")
+                try:
+                    with gpu_slot(timeout=0):
+                        raise AssertionError("Render já terminou antes da pergunta")
+                except TimeoutError:
+                    pass
+                queued = time.monotonic()
+                assert "Noryzi" in ask("Qual é o seu nome? Responda só com o nome.")
+                print("Resposta geral com espera:",round(time.monotonic()-queued,2),flush=True)
         response = result.value
         assert response.url.endswith("/api/images") and response.ok, response.text()
         payload = response.request.post_data_json
@@ -98,6 +137,7 @@ try:
         with page.expect_download() as download:
             link.click()
         raw = req.get(url).body()
+        assert download.value.suggested_filename.startswith("noryzi-")
         assert raw == Path(download.value.path()).read_bytes()
         image = Image.open(io.BytesIO(raw))
         assert image.format == "PNG" and image.size == size

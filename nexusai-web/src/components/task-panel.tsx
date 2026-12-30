@@ -36,7 +36,7 @@ export default function TaskPanel() {
         if (active) setSandbox({ sandbox_ready: response.ok && data.sandbox_ready === true,
           detail: data.detail || data.error || "Não foi possível verificar o sandbox." });
       } catch {
-        if (active) setSandbox({ sandbox_ready: false, detail: "Runtime Nivulora indisponível." });
+        if (active) setSandbox({ sandbox_ready: false, detail: "Runtime Noryzi indisponível." });
       }
     }
     void check();
@@ -51,7 +51,7 @@ export default function TaskPanel() {
       setSandbox({ sandbox_ready: response.ok && data.sandbox_ready === true,
         detail: data.detail || data.error || "Não foi possível verificar o sandbox." });
     } catch {
-      setSandbox({ sandbox_ready: false, detail: "Runtime Nivulora indisponível." });
+      setSandbox({ sandbox_ready: false, detail: "Runtime Noryzi indisponível." });
     } finally { setCheckingSandbox(false); }
   }
 
@@ -93,7 +93,7 @@ export default function TaskPanel() {
   return <main className="min-h-dvh bg-[#0c0d10] px-5 py-8 text-zinc-100">
     <div className="mx-auto max-w-3xl">
       <Link href="/" className="text-sm text-indigo-300 hover:underline">← Voltar ao chat</Link>
-      <h1 className="mt-7 text-3xl font-semibold">Nivulora · Equipe local</h1>
+      <h1 className="mt-7 text-3xl font-semibold">Noryzi · Equipe local</h1>
       <select aria-label="Tipo de tarefa" className="mt-5 rounded-lg bg-zinc-800 p-3" value={pageMode ? "page" : "docker"} onChange={e => setPageMode(e.target.value === "page")}>
         <option value="page">Página informativa</option><option value="docker">Projeto com Docker</option>
       </select>

@@ -55,7 +55,7 @@ try {
   let result = await send("erro antes"); assert(result.status === 502, "Erro anterior ao streaming deveria falhar sem cobrança");
   result = await send("sem texto"); assert(result.status === 200 && result.text.includes('"generated":false'), "Stream vazio incorreto");
   response = await api("/api/me"); assert((await response.json()).credits === 100, "Houve cobrança antes do primeiro trecho");
-  result = await send("Olá Nivulora"); assert(result.status === 200 && result.text.includes('"text":"Olá"') && result.text.includes('"text":" mundo"'), "Streaming de trechos falhou");
+  result = await send("Olá Noryzi"); assert(result.status === 200 && result.text.includes('"text":"Olá"') && result.text.includes('"text":" mundo"'), "Streaming de trechos falhou");
   response = await api("/api/me"); assert((await response.json()).credits === 100, "Saldo alterado pelo chat");
   response = await api(`/api/chats/${chat.id}`); const saved = (await response.json()).chat.messages; assert(saved.length === 2 && saved[1].content === "Olá mundo", "Mensagens não foram salvas");
   response = await api("/admin"); assert(response.status === 307, "Painel exposto");
@@ -63,7 +63,7 @@ try {
   response = await post("/api/tasks", { goal: "Criar uma página local" }); assert(response.status === 403, "Usuário comum acessou agentes com ferramentas");
   response = await api("/api/tasks/status"); assert(response.status === 403, "Usuário comum consultou o sandbox dos agentes");
   await prisma.user.update({ where: { email }, data: { isAdmin: true } });
-  response = await api("/admin"); assert(response.ok && (await response.text()).includes("Saúde da Nivulora"), "Painel indisponível");
+  response = await api("/admin"); assert(response.ok && (await response.text()).includes("Saúde da Noryzi"), "Painel indisponível");
   response = await api("/tasks"); assert(response.status === 200 && (await response.text()).includes("Equipe local"), "Página da equipe não abriu para admin");
   response = await post("/api/admin/users", { userId: me.id, amount: 5 }); assert(response.status === 405, "Recarga deveria estar desativada");
   await prisma.user.update({ where: { email }, data: { credits: 0 } });

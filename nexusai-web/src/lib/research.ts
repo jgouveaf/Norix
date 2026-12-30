@@ -10,7 +10,7 @@ const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
 async function read(url: string, signal: AbortSignal, html = false) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "Nivulora/0.6 (https://github.com/jgouveaf)" },
+    headers: { "User-Agent": "Noryzi/0.6 (https://github.com/jgouveaf)" },
     signal, redirect: "error", cache: "no-store",
   });
   if (!response.ok || !response.body || !response.headers.get("content-type")?.includes(html ? "text/html" : "json"))

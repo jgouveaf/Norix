@@ -21,13 +21,13 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ error: "Mensagem ou modelo inválido." }, { status: 400 });
   const { chatId, model, content, requestId, attachment, web, image, review } = parsed.data;
   if (review && (web || image || attachment || content.length > 1500 || !releases.some(r => r.id === model && r.review)))
-    return Response.json({error: "Para planejar e revisar, use a Nivulora 0.9 com até 1.500 caracteres, sem pesquisa ou anexos."}, {status:400});
+    return Response.json({error: "Para planejar e revisar, use a Noryzi 0.9 com até 1.500 caracteres, sem pesquisa ou anexos."}, {status:400});
   if (image && (web || attachment || content.length > 1200 || !releases.some(row => row.id === model && row.vision)))
     return Response.json({error:"Use a 0.7 com uma imagem, sem pesquisa ou documento e até 1.200 caracteres."},{status:400});
   if (web && (attachment || content.length > 240 || !releases.some(row => row.id === model && row.web)))
-    return Response.json({error:"Use Nivulora 0.6 sem anexo e até 240 caracteres na pesquisa."},{status:400});
+    return Response.json({error:"Use Noryzi 0.6 sem anexo e até 240 caracteres na pesquisa."},{status:400});
   if (attachment && (!releases.some(row => row.id === model && row.documents) || content.length > 1200))
-    return Response.json({ error: "Anexo exige Nivulora 0.5 e pergunta de até 1.200 caracteres." }, { status: 400 });
+    return Response.json({ error: "Anexo exige Noryzi 0.5 e pergunta de até 1.200 caracteres." }, { status: 400 });
   const pyFile = releases.some(row=>row.id===model && row.plan) && attachment?.match(/^[^\n]+\.py · parte 1\/1\n([\s\S]+)$/i);
   const moduleReview = !!pyFile && /(?:revis|analis|verifi|confir|corrij|erros?|bugs?|checa|avalie)/i.test(content);
   if (attachment && !moduleReview && (attachment.length>7500 || (pyFile && pyFile[1].length>3600)))
@@ -43,8 +43,8 @@ export async function POST(request: Request) {
   try {
     // O motor valida o perfil e as permissões no POST. Evita consultar o Qwen
     // antes de cada resposta local de uma conversa 1.0 já existente.
-    if (model !== "nexus-1.0" && !(await installedModels()).includes(model)) return Response.json({ error: "Modelo Nivulora não disponível." }, { status: 400 });
-  } catch { return Response.json({ error: "Motor Nivulora indisponível." }, { status: 503 }); }
+    if (model !== "nexus-1.0" && !(await installedModels()).includes(model)) return Response.json({ error: "Modelo Noryzi não disponível." }, { status: 400 });
+  } catch { return Response.json({ error: "Motor Noryzi indisponível." }, { status: 503 }); }
 
   let jpeg: string | undefined;
   if (image) {
@@ -100,10 +100,11 @@ export async function POST(request: Request) {
       body: JSON.stringify({ model, recent, priorText: (contextual || model === "nexus-0.9.4") && !review && !web && !image && !attachment && priorText && priorText.length > 2500 && !priorText.includes("📎") ? priorText.slice(0,12000) : undefined, moduleReview, plain: !review && !image && !web && (!attachment || moduleReview), image: jpeg, facts, messages: openModel ? messages : [{ role: "user", content }], stream: true, options: { num_predict: openModel ? 512 : 96 } }),
       signal: request.signal,
     });
+    if (upstream.status === 429) return Response.json({error:"GPU ocupada. Tente novamente em instantes."},{status:429});
     if (upstream.status === 403 && (contextual || model === "nexus-0.9.4"))
       return Response.json({error:"O pedido ultrapassa o modo próprio e o modelo geral está desativado."},{status:422});
-    if (!upstream.ok || !upstream.body) return Response.json({ error: `Motor Nivulora recusou a geração (${upstream.status}).` }, { status: 502 });
-  } catch { return Response.json({ error: "Não foi possível conectar ao motor Nivulora." }, { status: 503 }); }
+    if (!upstream.ok || !upstream.body) return Response.json({ error: `Motor Noryzi recusou a geração (${upstream.status}).` }, { status: 502 });
+  } catch { return Response.json({ error: "Não foi possível conectar ao motor Noryzi." }, { status: 503 }); }
 
   const reader = upstream.body.getReader();
   const encoder = new TextEncoder();
@@ -126,8 +127,8 @@ export async function POST(request: Request) {
         if (!started) {
           const credits = await saveFirstToken(user.id, chatId, stored, model, requestId, memory);
           const origin = upstream.headers.get("X-Nexus-Source");
-          if (origin === "static") delta = "_Nivulora · análise estática local_\n\n" + delta;
-          if (origin === "native") delta = "_Nivulora · pesos próprios e processamento local_\n\n" + delta;
+          if (origin === "static") delta = "_Noryzi · análise estática local_\n\n" + delta;
+          if (origin === "native") delta = "_Noryzi · pesos próprios e processamento local_\n\n" + delta;
           if (origin === "qwen") delta = "_Qwen · local_\n\n" + delta;
           started = true;
           send({ type: "meta", passes: review ? 2 : 1, credits, savedMemory: memory?.content });
