@@ -1,0 +1,155 @@
+[
+  {
+    "label": "Outro projeto",
+    "target": "Ipê",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Andorinha.",
+        "answer": "O projeto se chama Andorinha.",
+        "origin": "native"
+      },
+      {
+        "content": "Agora ele vai se chamar Ipê.",
+        "answer": "O projeto se chama Ipê.",
+        "origin": "native"
+      },
+      {
+        "content": "Qual o nome do projeto?",
+        "answer": "O projeto se chama Ipê.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Duas correções",
+    "target": "Vento",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Areia.",
+        "answer": "O projeto se chama Areia.",
+        "origin": "native"
+      },
+      {
+        "content": "Agora ele se chama Onda.",
+        "answer": "O projeto se chama Onda.",
+        "origin": "native"
+      },
+      {
+        "content": "Na verdade, o projeto se chama Vento.",
+        "answer": "O projeto se chama Vento.",
+        "origin": "native"
+      },
+      {
+        "content": "Como se chama meu projeto?",
+        "answer": "O projeto se chama Vento.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Pedido incompleto",
+    "target": "pedir o material",
+    "trace": [
+      {
+        "content": "Consegue corrigir isso?",
+        "answer": "O que você quer que eu melhore? Pode colar o texto ou explicar o que quer mudar.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Nome informal",
+    "target": "Lê",
+    "trace": [
+      {
+        "content": "Me chamo Letícia.",
+        "answer": "Prazer, Letícia! Como posso ajudar?",
+        "origin": "native"
+      },
+      {
+        "content": "Pode me chamar de Lê.",
+        "answer": "Vou te chamar de Lê.",
+        "origin": "native"
+      },
+      {
+        "content": "qual meu apelido msm?",
+        "answer": "Você pediu para eu te chamar de Lê.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Orçamento",
+    "target": "675",
+    "trace": [
+      {
+        "content": "Tenho 812 reais",
+        "answer": "Do orçamento de R$ 812,00, você usou R$ 0,00. Ainda restam R$ 812,00.",
+        "origin": "native"
+      },
+      {
+        "content": "Paguei 137 por cabos",
+        "answer": "Do orçamento de R$ 812,00, você usou R$ 137,00. Ainda restam R$ 675,00.",
+        "origin": "native"
+      },
+      {
+        "content": "qto ainda posso gastar?",
+        "answer": "Do orçamento de R$ 812,00, você usou R$ 137,00. Ainda restam R$ 675,00.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Negação",
+    "target": "Lume",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Lume.",
+        "answer": "O projeto se chama Lume.",
+        "origin": "native"
+      },
+      {
+        "content": "Não quero mudar de assunto.",
+        "answer": "Entendido, continuaremos focados no projeto Lume. Como posso ajudar?",
+        "origin": "qwen"
+      },
+      {
+        "content": "Qual o nome do projeto?",
+        "answer": "O projeto se chama Lume.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Reinício",
+    "target": "pedir contexto",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Fagulha.",
+        "answer": "O projeto se chama Fagulha.",
+        "origin": "native"
+      },
+      {
+        "content": "Deixa esse assunto pra lá.",
+        "answer": "Vamos mudar de assunto. O histórico continua salvo.",
+        "origin": "native"
+      },
+      {
+        "content": "Como se chama meu projeto?",
+        "answer": "De qual projeto você quer falar agora?",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Fora do domínio",
+    "target": "fruta amarela",
+    "trace": [
+      {
+        "content": "Me dá um exemplo de uma fruta amarela.",
+        "answer": "Um exemplo de fruta amarela é a banana.",
+        "origin": "qwen"
+      }
+    ]
+  }
+]

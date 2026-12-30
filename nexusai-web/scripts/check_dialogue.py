@@ -34,7 +34,7 @@ try:
         page.goto("/app" if os.getenv("NEXUS_HUD") else "/")
         field = page.get_by_label("Pergunta", exact=True)
         expect(field).to_be_enabled(timeout=40000)
-        expect(page.locator("select[aria-label=\"Recurso Noryzi\"]")).to_have_value("nexus-1.2")
+        expect(page.locator("select[aria-label=\"Recurso Noryzi\"]")).to_have_value("nexus-1.3")
         if os.getenv("NEXUS_HUD"):
             manifest = req.get("/manifest.webmanifest").json()
             assert manifest["start_url"] == "/app" and manifest["name"] == "Noryzi"
@@ -137,6 +137,19 @@ try:
             expect(page.locator("main")).to_contain_text(expected)
             expect(field).to_be_enabled()
         print("OK conversa direta, revisão de arquivo e porcentagens")
+        for question, expected in [
+            ("Meu projeto se chama Brisa.", "Brisa"),
+            ("Agora ele se chama Horizonte.", "Horizonte"),
+            ("qual o nome do meu porjeto msm?", "Horizonte"),
+            ("Esquece esse assunto.", "histórico continua salvo"),
+            ("Como se chama meu projeto?", "qual projeto")]:
+            field.fill(question)
+            with page.expect_response("**/api/chat",timeout=30000) as answer:
+                field.press("Enter")
+            assert answer.value.ok
+            expect(field).to_be_enabled(timeout=30000)
+            expect(page.locator("main .prose-nexus").last).to_contain_text(expected)
+        print("OK 1.3 correção, digitação e mudança de assunto",flush=True)
         if os.getenv("NORYZI_WEB"):
             toggle = page.get_by_role("button",name="Pesquisar na web",exact=True)
             field.fill("Pesquise nos meus arquivos")

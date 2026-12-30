@@ -1,0 +1,229 @@
+[
+  {
+    "label": "Apelido",
+    "target": "Mel",
+    "trace": [
+      {
+        "content": "Pode me chamar de Mirela.",
+        "answer": "Prazer, Mirela! Como posso ajudar?",
+        "origin": "native"
+      },
+      {
+        "content": "Na real, me chama de Mel.",
+        "answer": "Com certeza, Mel! Como posso te ajudar hoje?",
+        "origin": "qwen"
+      },
+      {
+        "content": "Como vc vai me chamar?",
+        "answer": "Vou te chamar de Mel.",
+        "origin": "qwen"
+      }
+    ]
+  },
+  {
+    "label": "Negação",
+    "target": "Arco",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Arco.",
+        "answer": "O projeto se chama Arco.",
+        "origin": "native"
+      },
+      {
+        "content": "Não troca pra Jasmim, deixa como tá.",
+        "answer": "Entendido, manterei o nome do projeto como **Arco**.",
+        "origin": "qwen"
+      },
+      {
+        "content": "Qual o nome do projeto?",
+        "answer": "O projeto se chama Arco.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Correção",
+    "target": "Garoa",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Coral.",
+        "answer": "O projeto se chama Coral.",
+        "origin": "native"
+      },
+      {
+        "content": "Mudei de ideia, agora ele se chama Garoa.",
+        "answer": "Entendido, o projeto agora se chama Garoa.",
+        "origin": "qwen"
+      },
+      {
+        "content": "Como se chama meu projeto?",
+        "answer": "O projeto se chama Coral.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Abreviação",
+    "target": "387",
+    "trace": [
+      {
+        "content": "Meu orçamento é de 470 reais",
+        "answer": "Do orçamento de R$ 470,00, você usou R$ 0,00. Ainda restam R$ 470,00.",
+        "origin": "native"
+      },
+      {
+        "content": "gastei 83 com material",
+        "answer": "Do orçamento de R$ 470,00, você usou R$ 83,00. Ainda restam R$ 387,00.",
+        "origin": "native"
+      },
+      {
+        "content": "qnt sobrou msm?",
+        "answer": "Restam R$ 387,00.",
+        "origin": "qwen"
+      }
+    ]
+  },
+  {
+    "label": "Hipótese",
+    "target": "528",
+    "trace": [
+      {
+        "content": "Tenho 590 reais",
+        "answer": "Do orçamento de R$ 590,00, você usou R$ 0,00. Ainda restam R$ 590,00.",
+        "origin": "native"
+      },
+      {
+        "content": "Gastei 62 com trilhos",
+        "answer": "Do orçamento de R$ 590,00, você usou R$ 62,00. Ainda restam R$ 528,00.",
+        "origin": "native"
+      },
+      {
+        "content": "E se eu gastasse mais 140?",
+        "answer": "Se você gastasse mais R$ 140,00, o saldo restante seria de R$ 388,00.",
+        "origin": "qwen"
+      },
+      {
+        "content": "Qual o saldo?",
+        "answer": "Do orçamento de R$ 590,00, você usou R$ 62,00. Ainda restam R$ 528,00.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Referência ausente",
+    "target": "?",
+    "trace": [
+      {
+        "content": "Dá pra deixar isso melhor pra mim?",
+        "answer": "Com certeza! Por favor, envie o código, texto ou arquivo que você gostaria de melhorar. Assim que receber, analisarei e fornecerei uma versão otimizada, explicando as alterações feitas.",
+        "origin": "qwen"
+      }
+    ]
+  },
+  {
+    "label": "Retomada",
+    "target": "Iara",
+    "trace": [
+      {
+        "content": "Me chamo Iara.",
+        "answer": "Prazer, Iara! Como posso ajudar?",
+        "origin": "native"
+      },
+      {
+        "content": "Meu projeto se chama Prisma.",
+        "answer": "O projeto se chama Prisma.",
+        "origin": "native"
+      },
+      {
+        "content": "E o meu nome, lembra?",
+        "answer": "Sim, lembra: você se chama Iara.",
+        "origin": "qwen"
+      }
+    ]
+  },
+  {
+    "label": "Contraste",
+    "target": "Estrela",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Estrela.",
+        "answer": "O projeto se chama Estrela.",
+        "origin": "native"
+      },
+      {
+        "content": "O projeto do meu irmão se chama Bambu.",
+        "answer": "Entendido, o projeto do seu irmão se chama Bambu.",
+        "origin": "qwen"
+      },
+      {
+        "content": "Como se chama meu projeto?",
+        "answer": "O projeto se chama Estrela.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Reformulação",
+    "target": "73",
+    "trace": [
+      {
+        "content": "Quanto é 47 + 26?",
+        "answer": "Para somar, acrescente 26 a 47. Assim, 47 + 26 = 73. Para conferir, 73 - 26 = 47.",
+        "origin": "native"
+      },
+      {
+        "content": "n entendi, explica dnv pfvr",
+        "answer": "Para somar 47 e 26, imagine que você tem 47 moedas e ganha mais 26. Primeiro, some as unidades: 7 mais 6 dá 13 (escreva 3 e guarda 1 dezena). Depois, some as dezenas: 4 mais 2 dá 6, mas lembre-se da dezena guardada (1), então 6 mais 1 é 7. O resultado final é 73.",
+        "origin": "qwen"
+      }
+    ]
+  },
+  {
+    "label": "Erro de digitação",
+    "target": "Marfim",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Marfim.",
+        "answer": "O projeto se chama Marfim.",
+        "origin": "native"
+      },
+      {
+        "content": "qual o nome do meu porjeto msm?",
+        "answer": "O nome do seu projeto é **Marfim**.",
+        "origin": "qwen"
+      }
+    ]
+  },
+  {
+    "label": "Mudança",
+    "target": "?",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Fruta.",
+        "answer": "O projeto se chama Fruta.",
+        "origin": "native"
+      },
+      {
+        "content": "Esquece esse assunto.",
+        "answer": "Entendido. O assunto sobre o projeto \"Fruta\" foi esquecido.",
+        "origin": "qwen"
+      },
+      {
+        "content": "Qual é o nome do meu projeto?",
+        "answer": "O nome do seu projeto é **Fruta**.",
+        "origin": "qwen"
+      }
+    ]
+  },
+  {
+    "label": "Controle",
+    "target": "2h15",
+    "trace": [
+      {
+        "content": "Das 19h25 às 21h40, quanto tempo passou?",
+        "answer": "Passaram **2h15**.",
+        "origin": "native"
+      }
+    ]
+  }
+]

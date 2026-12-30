@@ -1,0 +1,165 @@
+[
+  {
+    "label": "Correção direta",
+    "target": "Lago",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Nascente.",
+        "answer": "O projeto se chama Nascente.",
+        "origin": "native"
+      },
+      {
+        "content": "Na real, meu projeto se chama Lago.",
+        "answer": "O projeto se chama Lago.",
+        "origin": "native"
+      },
+      {
+        "content": "Como se chama meu projeto?",
+        "answer": "O projeto se chama Lago.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Mudança de assunto",
+    "target": "pedir contexto",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Linho.",
+        "answer": "O projeto se chama Linho.",
+        "origin": "native"
+      },
+      {
+        "content": "Vamos recomeçar.",
+        "answer": "Vamos mudar de assunto. O histórico continua salvo.",
+        "origin": "native"
+      },
+      {
+        "content": "Qual o nome do projeto?",
+        "answer": "De qual projeto você quer falar agora?",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Apelido e assunto",
+    "target": "Dani",
+    "trace": [
+      {
+        "content": "Meu nome é Daniel.",
+        "answer": "Prazer, Daniel! Como posso ajudar?",
+        "origin": "native"
+      },
+      {
+        "content": "Me chama de Dani.",
+        "answer": "Vou te chamar de Dani.",
+        "origin": "native"
+      },
+      {
+        "content": "Meu projeto se chama Topázio.",
+        "answer": "O projeto se chama Topázio.",
+        "origin": "native"
+      },
+      {
+        "content": "Qual o meu apelido?",
+        "answer": "Você pediu para eu te chamar de Dani.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Nome de terceiro",
+    "target": "Valéria",
+    "trace": [
+      {
+        "content": "Me chamo Valéria.",
+        "answer": "Prazer, Valéria! Como posso ajudar?",
+        "origin": "native"
+      },
+      {
+        "content": "Minha amiga se chama Clara.",
+        "answer": "Entendido, Valéria! Clara é sua amiga. Como posso ajudar você hoje?",
+        "origin": "qwen"
+      },
+      {
+        "content": "Qual meu nome?",
+        "answer": "Você pediu para eu te chamar de Valéria.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Alternativa descartada",
+    "target": "Rosa",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Rosa.",
+        "answer": "O projeto se chama Rosa.",
+        "origin": "native"
+      },
+      {
+        "content": "Pensei em chamar de Lilás, mas desisti.",
+        "answer": "Entendido. O nome do projeto é Lilás, mas você já decidiu não usá-lo e preferiu \"Rosa\".",
+        "origin": "qwen"
+      },
+      {
+        "content": "Qual o nome do projeto?",
+        "answer": "O projeto se chama Rosa.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Correção coloquial",
+    "target": "Eclipse",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Órbita.",
+        "answer": "O projeto se chama Órbita.",
+        "origin": "native"
+      },
+      {
+        "content": "Troquei o nome dele pra Eclipse.",
+        "answer": "O nome do projeto foi alterado para Eclipse.",
+        "origin": "qwen"
+      },
+      {
+        "content": "Como se chama meu projeto?",
+        "answer": "O projeto se chama Órbita.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Nome interrogativo",
+    "target": "Turmalina",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Turmalina.",
+        "answer": "O projeto se chama Turmalina.",
+        "origin": "native"
+      },
+      {
+        "content": "Meu projeto se chama Cedro?",
+        "answer": "O projeto se chama Turmalina.",
+        "origin": "native"
+      },
+      {
+        "content": "Como se chama meu projeto?",
+        "answer": "O projeto se chama Turmalina.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Fora de contexto",
+    "target": "pedir texto",
+    "trace": [
+      {
+        "content": "Você pode traduzir isso pra mim?",
+        "answer": "Sim, posso traduzir para você. Por favor, forneça o texto que deseja traduzir.",
+        "origin": "qwen"
+      }
+    ]
+  }
+]

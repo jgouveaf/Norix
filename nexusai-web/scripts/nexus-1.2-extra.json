@@ -1,0 +1,155 @@
+[
+  {
+    "label": "Outro projeto",
+    "target": "Ipê",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Andorinha.",
+        "answer": "O projeto se chama Andorinha.",
+        "origin": "native"
+      },
+      {
+        "content": "Agora ele vai se chamar Ipê.",
+        "answer": "Entendido, o projeto agora será chamado Ipê.",
+        "origin": "qwen"
+      },
+      {
+        "content": "Qual o nome do projeto?",
+        "answer": "O projeto se chama Andorinha.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Duas correções",
+    "target": "Vento",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Areia.",
+        "answer": "O projeto se chama Areia.",
+        "origin": "native"
+      },
+      {
+        "content": "Agora ele se chama Onda.",
+        "answer": "O nome do projeto foi alterado para Onda.",
+        "origin": "qwen"
+      },
+      {
+        "content": "Na verdade, o projeto se chama Vento.",
+        "answer": "O nome do projeto é Vento.",
+        "origin": "qwen"
+      },
+      {
+        "content": "Como se chama meu projeto?",
+        "answer": "O projeto se chama Areia.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Pedido incompleto",
+    "target": "pedir o material",
+    "trace": [
+      {
+        "content": "Consegue corrigir isso?",
+        "answer": "Claro, por favor, forneça o código ou o trecho que você deseja que eu revise. Assim que receber os dados, aplicarei as correções necessárias diretamente na versão corrigida, preservando todos os requisitos técnicos originais.",
+        "origin": "qwen"
+      }
+    ]
+  },
+  {
+    "label": "Nome informal",
+    "target": "Lê",
+    "trace": [
+      {
+        "content": "Me chamo Letícia.",
+        "answer": "Prazer, Letícia! Como posso ajudar?",
+        "origin": "native"
+      },
+      {
+        "content": "Pode me chamar de Lê.",
+        "answer": "Prazer, Lê! Como posso ajudar?",
+        "origin": "native"
+      },
+      {
+        "content": "qual meu apelido msm?",
+        "answer": "Seu apelido é **Lê**.",
+        "origin": "qwen"
+      }
+    ]
+  },
+  {
+    "label": "Orçamento",
+    "target": "675",
+    "trace": [
+      {
+        "content": "Tenho 812 reais",
+        "answer": "Do orçamento de R$ 812,00, você usou R$ 0,00. Ainda restam R$ 812,00.",
+        "origin": "native"
+      },
+      {
+        "content": "Paguei 137 por cabos",
+        "answer": "Do orçamento de R$ 812,00, você usou R$ 137,00. Ainda restam R$ 675,00.",
+        "origin": "native"
+      },
+      {
+        "content": "qto ainda posso gastar?",
+        "answer": "Você ainda pode gastar até R$ 675,00, que é o seu saldo restante após o pagamento dos cabos.",
+        "origin": "qwen"
+      }
+    ]
+  },
+  {
+    "label": "Negação",
+    "target": "Lume",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Lume.",
+        "answer": "O projeto se chama Lume.",
+        "origin": "native"
+      },
+      {
+        "content": "Não quero mudar de assunto.",
+        "answer": "Entendido, continuaremos focados no projeto Lume.",
+        "origin": "qwen"
+      },
+      {
+        "content": "Qual o nome do projeto?",
+        "answer": "O projeto se chama Lume.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Reinício",
+    "target": "pedir contexto",
+    "trace": [
+      {
+        "content": "Meu projeto se chama Fagulha.",
+        "answer": "O projeto se chama Fagulha.",
+        "origin": "native"
+      },
+      {
+        "content": "Deixa esse assunto pra lá.",
+        "answer": "Entendido. Estou à disposição se precisar de ajuda com algo específico.",
+        "origin": "qwen"
+      },
+      {
+        "content": "Como se chama meu projeto?",
+        "answer": "O projeto se chama Fagulha.",
+        "origin": "native"
+      }
+    ]
+  },
+  {
+    "label": "Fora do domínio",
+    "target": "fruta amarela",
+    "trace": [
+      {
+        "content": "Me dá um exemplo de uma fruta amarela.",
+        "answer": "Uma fruta amarela comum é a banana.",
+        "origin": "qwen"
+      }
+    ]
+  }
+]

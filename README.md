@@ -1,4 +1,21 @@
-# Noryzi 1.2
+# Noryzi 1.3
+
+Abra [o chat](http://127.0.0.1:3000/app) e inicie uma conversa nova. Experimente “Meu projeto se chama Brisa”, “Agora ele se chama Horizonte” e “qual o nome do meu porjeto msm?”. Trocar de assunto limita o uso dos turnos anteriores no diálogo comum. O histórico e a memória persistente continuam salvos. O contexto próprio considera até 16 mensagens de usuário com até 280 caracteres cada.
+
+[Comparação lado a lado](nexusai-web/AVALIACAO-1.3.md). Um classificador próprio identifica intenções em português. Regras conferem se a frase corresponde à ação, tratam abreviações e reconstroem nomes e correções por conversa. O texto original permanece intacto. A 1.3 ainda usa Qwen local para pedidos abertos. Nenhuma alteração de pesos do Qwen.
+
+O checkpoint de intenção fica em mini_llm_scratch/outputs/lab130, fora do Git. Com as dependências e os laboratórios anteriores instalados, treine apenas em uma instalação sem essa pasta. O treino exporta inference.json. Para regenerar somente esse arquivo a partir dos pesos existentes, use export em vez de train.
+
+~~~powershell
+cd mini_llm_scratch
+.\.venv\Scripts\python.exe -X utf8 -m src.lab130 train
+.\.venv\Scripts\python.exe -X utf8 -m src.lab130 evaluate
+cd ..\nexusai-web
+npm.cmd run build
+.\start.ps1
+~~~
+
+## Noryzi 1.2
 
 Abra [o chat](http://127.0.0.1:3000/app), escolha **Noryzi 1.2** em uma conversa nova e experimente “Pesquise sobre Santos Dumont”, “Últimas notícias sobre tecnologia” ou “Quais são as notícias de hoje?”. A pesquisa também pode ser ativada com /web seguido do assunto ou pelo botão **Pesquisar na web**.
 

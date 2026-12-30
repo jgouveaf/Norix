@@ -159,7 +159,7 @@ export async function POST(request: Request) {
         buffer += decoder.decode();
         if (buffer.trim()) await consume(buffer);
         if (!finished || (review && !answer.trim())) throw new Error("A conexão com o motor foi interrompida. Confira a conversa antes de tentar novamente.");
-        if (started && review && ["nexus-0.9.8","nexus-0.9.9","nexus-1.0","nexus-1.1","nexus-1.2"].includes(model)) {
+        if (started && review && ["nexus-0.9.8","nexus-0.9.9","nexus-1.0","nexus-1.1","nexus-1.2","nexus-1.3"].includes(model)) {
           const warning = reviewWarning(answer);
           if (warning) {
             answer += warning;

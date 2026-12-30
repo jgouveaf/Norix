@@ -25,6 +25,10 @@ def school_ready():
     return all((LAB / "outputs/lab093b" / file).is_file() for file in ("vocab.json", "best.pt"))
 
 
+def language_ready():
+    return (LAB / "outputs/lab130/inference.json").is_file()
+
+
 def clock_ready():
     return all((LAB / "outputs/lab110" / name).is_file() for name in ("best.pt", "vocab.json", "inference.json"))
 
@@ -114,7 +118,8 @@ class Handler(BaseHTTPRequestHandler):
             if open_model_enabled() and open_available():
                 vision = vision_available()
                 models.extend({"name": key, "label": "Noryzi " + row["version"]}
-                              for key, row in RELEASES.items() if (vision or not row.get("vision")) and (not row.get("percent") or percent_ready()) and (not row.get("clock") or clock_ready()))
+                              for key, row in RELEASES.items() if (vision or not row.get("vision")) and (not row.get("percent") or percent_ready()) and (not row.get("clock") or clock_ready())
+                              and (not row.get("language") or language_ready()))
             if dialogue_ready() and not any(m["name"] == "nexus-0.9.4" for m in models):
                 models.append({"name":"nexus-0.9.4", "label":"Noryzi 0.9.4 · própria"})
             if dialogue_ready() and all((LAB / "outputs/lab095" / name).is_file() for name in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.5" for m in models):
@@ -136,6 +141,9 @@ class Handler(BaseHTTPRequestHandler):
             names = {item["name"] for item in models}
             if "nexus-1.1" in names and "nexus-1.2" not in names:
                 models.append({"name":"nexus-1.2","label":"Noryzi 1.2 · própria"})
+            names = {item["name"] for item in models}
+            if "nexus-1.2" in names and "nexus-1.3" not in names and language_ready():
+                models.append({"name":"nexus-1.3","label":"Noryzi 1.3 · própria"})
             return self.reply(200, {"models": models})
         if self.path == "/api/health":
             return self.reply(200, {"status": "ready", "model": MODEL_ID, "engine": "pytorch-local"})
@@ -203,9 +211,31 @@ class Handler(BaseHTTPRequestHandler):
                 if native_mode and not own and not diagnosis and dialogue_ready():
                     try:
                         recent = request.get("recent") if RELEASES[model_id].get("contextual") else None
+                        prior = request.get("priorText")
+                        if RELEASES[model_id].get("language") and language_ready():
+                            from mini_llm_scratch.src.conversation130 import trim, interpret
+                            if recent is None:
+                                recent = [m.get("content","") for m in history[:-1] if m.get("role")=="user"]
+                            if not isinstance(recent,list) or not all(isinstance(t,str) for t in recent):
+                                return self.reply(400, {"error":"Contexto inválido."})
+                            recent, cleared = trim([t if len(t)<=280 else "" for t in recent[-16:]])
+                            if cleared:
+                                # Só os turnos após a troca podem alimentar os dois motores.
+                                from mini_llm_scratch.src.conversation130 import reset
+                                for index in range(len(history)-2, -1, -1):
+                                    item = history[index]
+                                    if item.get("role")=="user" and reset(item.get("content","")):
+                                        history = history[index+1:]
+                                        if history[0].get("role")=="assistant":
+                                            history = history[1:]
+                                        break
+                                facts = None
+                                if not recent:
+                                    prior = None
+                            own = interpret(prompt, recent, cleared)
                         flags = {key: RELEASES[model_id].get(key, False)
                                  for key in ("compose", "reason", "logic", "plan", "percent", "clock")}
-                        own = native_reply(history, request.get("priorText"), recent, **flags)
+                        own = own or native_reply(history, prior, recent, **flags)
                     except (OSError, RuntimeError, ValueError, ImportError, KeyError):
                         self.log_message("Modelo próprio indisponível. Usando motor geral.")
                 if facts and not own:
@@ -271,7 +301,7 @@ def warm_general():
         for _ in range(45):
             if open_available():
                 # Prepara o prefixo compartilhado sem consultar conversas ou gravar mensagens.
-                with gpu_slot(timeout=0), open_stream([{"role": "user", "content": "Oi"}], 1, release="nexus-1.2" if clock_ready() else "nexus-1.0") as response:
+                with gpu_slot(timeout=0), open_stream([{"role": "user", "content": "Oi"}], 1, release="nexus-1.3" if language_ready() else "nexus-1.2") as response:
                     response.read()
                 return
             time.sleep(1)

@@ -1,28 +1,12 @@
 """Problemas de relógio em horário civil, com contexto limitado e sem executar ações."""
 import re
 from dataclasses import dataclass, replace
-import json
-import math
-from functools import lru_cache
-from pathlib import Path
-from .language import normalize, features
-
-
-@lru_cache(maxsize=1)
-def weights():
-    path = Path(__file__).resolve().parents[1]/"outputs/lab110/inference.json"
-    return json.loads(path.read_text(encoding="utf8"))
+from .language import normalize
+from .intent_runtime import classify as predict
 
 
 def classify(text):
-    data = weights()
-    ids = [data["vocab"][w] for w in features(text) if w in data["vocab"]]
-    scores = list(data["bias"])
-    if ids:
-        for k in range(len(scores)):
-            scores[k] += sum(data["scores"][i][k] for i in ids) / len(ids)
-    peak = max(scores)
-    return data["labels"][scores.index(peak)], 1 / sum(math.exp(x - peak) for x in scores)
+    return predict(text, "lab110")
 
 
 TIME = r"(?:[01]?\d|2[0-3])(?::[0-5]\d|h(?:[0-5]\d)?)"

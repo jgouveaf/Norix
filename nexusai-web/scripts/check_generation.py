@@ -104,7 +104,7 @@ try:
                     raise AssertionError("Não observou uso da GPU")
 
                 def ask(text):
-                    payload = dict(chatId=chat("nexus-1.2"),model="nexus-1.2",content=text,requestId=str(uuid.uuid4()))
+                    payload = dict(chatId=chat("nexus-1.3"),model="nexus-1.3",content=text,requestId=str(uuid.uuid4()))
                     start = time.monotonic()
                     r = req.post("/api/chat", data=payload, timeout=220000)
                     assert r.ok, r.text()
@@ -126,7 +126,7 @@ try:
         payload = response.request.post_data_json
         output = response.json()
         assert output["credits"] == 0
-        assert req.get("/api/chats/"+payload["chatId"]).json()["chat"]["model"] == "nexus-1.2"
+        assert req.get("/api/chats/"+payload["chatId"]).json()["chat"]["model"] == "nexus-1.3"
         print(f"Tempo no chat: {time.monotonic()-started:.2f} s",flush=True)
         assert (sonic or "Guache" in output["message"]["content"]) and "2 passos" in output["message"]["content"]
         url = "/api/images?id="+output["message"]["id"]
