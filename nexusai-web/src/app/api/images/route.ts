@@ -29,7 +29,7 @@ async function describe(model: string, prompt: string, signal: AbortSignal) {
   // Descrições simples não precisam iniciar o modelo de conversa.
   const sceneText = prompt.trim().replace(/^(?:(?:cê|você|vc|tu) )?(?:(?:pode|consegue|poderia) )?(?:me )?(?:manda|mande|cria|crie|gera|gere|faz|faça|fazer|criar|gerar)\s+(?:(?:uma?|a|o) )?(?:imagem|foto|desenho|ilustração)\s+(?:(?:horizontal|vertical|em guache|em pixel art|realista|pra mim|de|do|da|um|uma)\s+)*/iu,"").replace(/[?!.]+$/,"").trim();
   const dictionary: Record<string,string> = {
-    "sonic":["nexus-0.9.7","nexus-0.9.8","nexus-0.9.9","nexus-1.0"].includes(model) ? "Sonic the Hedgehog" : "Sonic the Hedgehog, blue hedgehog with red shoes and white gloves",
+    "sonic":["nexus-0.9.7","nexus-0.9.8","nexus-0.9.9","nexus-1.0","nexus-1.1"].includes(model) ? "Sonic the Hedgehog" : "Sonic the Hedgehog, blue hedgehog with red shoes and white gloves",
     "gato":"cat","cachorro":"dog","moto":"motorcycle","barco":"boat","farol":"lighthouse",
     "vermelho":"red","vermelha":"red","azul":"blue","verde":"green","cabana":"cabin",
     "numa":"on a","ilha":"island","rochosa":"rocky","na":"in the","neve":"snow",
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     if (!(await installedModels()).includes(chat.model)) return fail("Modelo desativado.",503);
     if (releases.some(r => r.id === chat.model && r.autoImage))
       job.prompt = styles[style].prefix + await describe(chat.model, prompt, request.signal);
-    if (["nexus-0.9.7","nexus-0.9.8","nexus-0.9.9","nexus-1.0"].includes(chat.model) && style === "natural" && job.prompt.length <= 300) {
+    if (["nexus-0.9.7","nexus-0.9.8","nexus-0.9.9","nexus-1.0","nexus-1.1"].includes(chat.model) && style === "natural" && job.prompt.length <= 300) {
       const scene = job.prompt;
       if (/\b(island|forest|mountain|beach|city)\b/i.test(scene) && !/portrait|close.up|macro|night|dark|indoor/i.test(scene))
         job.prompt += ", wide establishing shot, natural light, fine textures";

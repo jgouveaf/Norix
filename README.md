@@ -1,4 +1,55 @@
-# Noryzi 1.0
+# Noryzi 1.1
+
+No [app local](http://127.0.0.1:3000/app), abra uma conversa nova em **Noryzi 1.1**. Conversas anteriores preservam o perfil. Experimente em sequência.
+
+1. Saí às 23:40 e levei 35 minutos.
+2. Na verdade, levei 50 minutos.
+3. Como você chegou nisso?
+4. E se sair às 00:10?
+
+A resposta passa de 00:15 do dia seguinte para 00:30. A explicação refaz o cálculo com a duração corrigida. O último pedido muda a saída e conserva os 50 minutos, resultando em 01:00.
+
+Um classificador local identifica a intenção em português. Regras verificam os dados, calculam os tempos em minutos e montam a explicação. Se a tarefa informa o início e o trabalho realizado, somamos a pausa ao tempo total. Com entrada e saída conhecidas, descontamos a pausa. Um horário final anterior ao inicial indica o dia seguinte. Horários iguais pedem esclarecimento. O contexto de correções usa até oito pedidos contíguos com até 280 caracteres cada. Sem fusos, datas, agenda ou alertas. Perguntas abertas e frases fora da cobertura ainda podem usar Qwen.
+
+### Treino e execução
+
+O treino local em CPU usou 180 exemplos expandidos, 5 de validação e 10 de teste. Melhor época 50, perda de validação 0,00253. Acertou as 10 intenções reservadas, amostra pequena. O arquivo de inferência combina a camada linear com os vetores de palavras antes da execução. As 195 entradas produziram a mesma classe que o PyTorch, com probabilidades conferidas a cinco casas decimais. Os cálculos de horário podem ser atendidos enquanto o PyTorch inicia.
+
+Na raiz, com as dependências e os laboratórios da 1.0 instalados, treine somente se a pasta de saída lab110 ainda não existir. Para recriar apenas o arquivo de inferência a partir do checkpoint, substitua train por export. Os pesos permanecem locais e fora do Git.
+
+~~~powershell
+cd mini_llm_scratch
+.\.venv\Scripts\python.exe -X utf8 -m src.lab110 train
+.\.venv\Scripts\python.exe -X utf8 -m src.lab110 evaluate
+cd ..\nexusai-web
+npm.cmd run build
+.\start.ps1
+~~~
+
+Em outro terminal na pasta nexusai-web, com o motor geral ativado, compare as versões.
+
+~~~powershell
+node --env-file=.env scripts/latency.mjs nexus-1.1 --clock
+node --env-file=.env scripts/latency.mjs nexus-1.0 --clock
+~~~
+
+| Pedido | 1.0 até o fim | 1.1 até o fim |
+| --- | ---: | ---: |
+| Chegada após a meia-noite | 2309 ms | 73 ms |
+| Duração noturna | 4664 ms | 9 ms |
+| Cálculo da saída | 1305 ms | 9 ms |
+| Trabalho e pausa | 2754 ms | 11 ms |
+| Saudação | 8 ms | 19 ms |
+| Porcentagem | 4 ms | 8 ms |
+| Pergunta sobre neve | 983 ms | 1126 ms |
+
+Uma rodada direta no motor local por versão, sem navegador nem banco. A 1.1 rodou primeiro após a pré-carga, o que pode favorecer seu prefixo no cache do Qwen. As respostas locais costumam ser mais curtas. As duas versões acertaram os quatro horários. A cobertura própria foi de 2/7 para 6/7 nesta seleção dirigida, sem evidência de ganho geral nas demais perguntas.
+
+Build, lint, 33 testes Python, suíte web, 27 pedidos de roteamento e Chromium com diálogo, arquivo Python, porcentagens, horários e imagens passaram. Com a fila da GPU, o cálculo respondeu em 0,14 s, o chat geral aguardou e respondeu em 51,11 s e o segundo PNG levou 3,78 s. As medições variam com a carga. Os comandos de teste da seção 1.0 continuam válidos.
+
+O teste com modelo real (npm.cmd run test:real) detectou uma falha no alerta sobre Copy-Item e -Force. Corrigida a detecção para a resposta completa, o teste de regressão (node --import tsx scripts/check-review098.ts) e a suíte real passaram. O aviso é preventivo, pode aparecer quando os termos são mencionados separadamente e não torna seguro executar código sugerido. O gerador experimental antigo ainda produziu informação histórica falsa.
+
+## Noryzi 1.0
 
 Noryzi é o novo nome da Nivulora. Conversas e identificadores antigos continuam válidos. O chat geral e a renderização compartilham uma trava por usuário do Windows no arquivo `~/.noryzi-gpu.lock`. O sistema operacional libera a trava ao encerrar o processo. A espera máxima pela trava é de 150 s no chat geral e 100 s no renderizador. O processamento próprio em CPU continua disponível.
 

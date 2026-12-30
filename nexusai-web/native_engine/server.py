@@ -25,6 +25,10 @@ def school_ready():
     return all((LAB / "outputs/lab093b" / file).is_file() for file in ("vocab.json", "best.pt"))
 
 
+def clock_ready():
+    return all((LAB / "outputs/lab110" / name).is_file() for name in ("best.pt", "vocab.json", "inference.json"))
+
+
 def percent_ready():
     return all((LAB / "outputs/lab100" / name).is_file() for name in ("best.pt", "vocab.json"))
 
@@ -33,15 +37,19 @@ def dialogue_ready():
     return all((LAB / "outputs/lab094" / name).is_file() for name in ("best.pt", "vocab.json"))
 
 
-def native_reply(history, prior_text=None, recent=None, compose=False, reason=False, logic=False, plan=False, percent=False):
-    from mini_llm_scratch.src.dialogue import respond
+def native_reply(history, prior_text=None, recent=None, compose=False, reason=False, logic=False, plan=False, percent=False, clock=False):
     previous = next((m.get("content","") for m in reversed(history[:-1]) if m.get("role")=="user"), "")
     if isinstance(prior_text,str) and len(prior_text)<=12000:
         previous = prior_text
     if percent:
-        from mini_llm_scratch.src.percent100 import reply as percentage
         try:
             prior = recent[-8:] if isinstance(recent, list) and all(isinstance(t, str) and len(t) <= 280 for t in recent) else []
+            if clock:
+                from mini_llm_scratch.src.clock110 import reply as time_reply
+                answer = time_reply(history[-1]["content"], prior or [previous])
+                if answer:
+                    return answer
+            from mini_llm_scratch.src.percent100 import reply as percentage
             answer = percentage(history[-1]["content"], previous, prior)
             if answer:
                 return answer
@@ -59,6 +67,7 @@ def native_reply(history, prior_text=None, recent=None, compose=False, reason=Fa
         else:
             from mini_llm_scratch.src.context095 import reply
         return reply(history[-1]["content"], recent[-16:], previous if isinstance(previous,str) else "")
+    from mini_llm_scratch.src.dialogue import respond
     return respond(history[-1]["content"], previous if isinstance(previous, str) else "")
 
 
@@ -105,7 +114,7 @@ class Handler(BaseHTTPRequestHandler):
             if open_model_enabled() and open_available():
                 vision = vision_available()
                 models.extend({"name": key, "label": "Noryzi " + row["version"]}
-                              for key, row in RELEASES.items() if (vision or not row.get("vision")) and (not row.get("percent") or percent_ready()))
+                              for key, row in RELEASES.items() if (vision or not row.get("vision")) and (not row.get("percent") or percent_ready()) and (not row.get("clock") or clock_ready()))
             if dialogue_ready() and not any(m["name"] == "nexus-0.9.4" for m in models):
                 models.append({"name":"nexus-0.9.4", "label":"Noryzi 0.9.4 · própria"})
             if dialogue_ready() and all((LAB / "outputs/lab095" / name).is_file() for name in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.5" for m in models):
@@ -121,6 +130,9 @@ class Handler(BaseHTTPRequestHandler):
             names = {item["name"] for item in models}
             if "nexus-0.9.9" in names and "nexus-1.0" not in names and percent_ready():
                 models.append({"name":"nexus-1.0","label":"Noryzi 1.0 · própria"})
+            names = {item["name"] for item in models}
+            if "nexus-1.0" in names and "nexus-1.1" not in names and clock_ready():
+                models.append({"name":"nexus-1.1","label":"Noryzi 1.1 · própria"})
             return self.reply(200, {"models": models})
         if self.path == "/api/health":
             return self.reply(200, {"status": "ready", "model": MODEL_ID, "engine": "pytorch-local"})
@@ -188,7 +200,9 @@ class Handler(BaseHTTPRequestHandler):
                 if native_mode and not own and not diagnosis and dialogue_ready():
                     try:
                         recent = request.get("recent") if RELEASES[model_id].get("contextual") else None
-                        own = native_reply(history, request.get("priorText"), recent, RELEASES[model_id].get("compose",False), RELEASES[model_id].get("reason",False), RELEASES[model_id].get("logic",False), RELEASES[model_id].get("plan",False), RELEASES[model_id].get("percent",False))
+                        flags = {key: RELEASES[model_id].get(key, False)
+                                 for key in ("compose", "reason", "logic", "plan", "percent", "clock")}
+                        own = native_reply(history, request.get("priorText"), recent, **flags)
                     except (OSError, RuntimeError, ValueError, ImportError, KeyError):
                         self.log_message("Modelo próprio indisponível. Usando motor geral.")
                 if facts and not own:
@@ -254,7 +268,7 @@ def warm_general():
         for _ in range(45):
             if open_available():
                 # Prepara o prefixo compartilhado sem consultar conversas ou gravar mensagens.
-                with gpu_slot(timeout=0), open_stream([{"role": "user", "content": "Oi"}], 1, release="nexus-1.0") as response:
+                with gpu_slot(timeout=0), open_stream([{"role": "user", "content": "Oi"}], 1, release="nexus-1.1" if clock_ready() else "nexus-1.0") as response:
                     response.read()
                 return
             time.sleep(1)
@@ -273,6 +287,9 @@ def warm_native():
         if percent_ready():
             from mini_llm_scratch.src.lab100 import load
             load()
+        if clock_ready():
+            from mini_llm_scratch.src.clock110 import reply
+            reply("Das 10h às 11h", [])
     except Exception as exc:
         print(f"Pré-carga local indisponível ({type(exc).__name__}).", flush=True)
 

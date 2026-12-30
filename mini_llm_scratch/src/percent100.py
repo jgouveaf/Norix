@@ -1,6 +1,6 @@
 """Interpretação neural com verificação dos argumentos antes de calcular."""
 import re
-import unicodedata
+from .language import normalize
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 from .lab100 import classify
 
@@ -27,13 +27,6 @@ FORMULAS = {
     "ratio": "valor * 100 / base",
     "change": "(valor - base) * 100 / base",
 }
-
-
-def normalize(s):
-    s = unicodedata.normalize("NFKD", s.casefold())
-    s = "".join(c for c in s if not unicodedata.combining(c))
-    s = " ".join(s.replace("%", " por cento ").split()).strip(" ?!.")
-    return re.sub(r"^(?:(?:noryzi|nivulora),? |por favor,? |me diga )+", "", s)
 
 
 def parse(s):

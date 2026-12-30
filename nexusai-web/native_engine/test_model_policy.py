@@ -31,7 +31,7 @@ class OwnWeightsPolicyTests(unittest.TestCase):
                     patch("native_engine.server.open_stream") as external:
                 with urlopen(Request(base + "/api/tags", headers=headers)) as response:
                     names = [item["name"] for item in json.load(response)["models"]]
-                self.assertEqual([n for n in names if n not in ("nexus-escola-0.9.3","nexus-0.9.4","nexus-0.9.5","nexus-0.9.6","nexus-0.9.7","nexus-0.9.8","nexus-0.9.9","nexus-1.0")], ["nexus-original-v1", "nexus-code-static-v1"])
+                self.assertEqual([n for n in names if n not in ("nexus-escola-0.9.3","nexus-0.9.4","nexus-0.9.5","nexus-0.9.6","nexus-0.9.7","nexus-0.9.8","nexus-0.9.9","nexus-1.0","nexus-1.1")], ["nexus-original-v1", "nexus-code-static-v1"])
                 with patch("native_engine.server.school_answer", return_value="42") as local:
                     data = {"model":"nexus-escola-0.9.3","messages":[{"role":"user","content":"40 + 2"}]}
                     with urlopen(Request(base + "/api/chat", data=json.dumps(data).encode(), headers=headers)) as result:
@@ -62,7 +62,7 @@ class OwnWeightsPolicyTests(unittest.TestCase):
                         self.assertEqual(response.headers["X-Nexus-Source"],"native")
                         self.assertIn("saldo",response.read().decode())
                     self.assertEqual(local95.call_args.args[2],data["recent"])
-                    self.assertTrue(local95.call_args.args[3])
+                    self.assertTrue(local95.call_args.kwargs["compose"])
                 if "nexus-0.9.6" in names:
                     task = "Na lista [4, 2, 2, 7], pegue os pares, remova duplicados e some"
                     for text, recent, expected in [(task, [], "**6**"), ("Agora em Python", [task], "return sum(dados)")]:
@@ -103,6 +103,12 @@ class OwnWeightsPolicyTests(unittest.TestCase):
                     with urlopen(Request(base+"/api/chat", data=json.dumps(data).encode(), headers=headers)) as res:
                         self.assertEqual(res.headers["X-Nexus-Source"], "native")
                         self.assertIn("59,50", res.read().decode())
+                if "nexus-1.1" in names:
+                    data = {"model":"nexus-1.1", "plain":True, "recent":["Saí às 23h40 e levei 15 minutos"],
+                            "messages":[{"role":"user","content":"Na verdade, levei 45 minutos"}]}
+                    with urlopen(Request(base+"/api/chat", data=json.dumps(data).encode(), headers=headers)) as res:
+                        self.assertEqual(res.headers["X-Nexus-Source"], "native")
+                        self.assertIn("00:25", res.read().decode())
                 from native_engine.server import warm_general
                 warm_general()
                 available.assert_not_called()

@@ -42,8 +42,8 @@ export async function POST(request: Request) {
   if (await prisma.message.findUnique({ where: { requestId } })) return Response.json({ error: "Esta mensagem já foi enviada." }, { status: 409 });
   try {
     // O motor valida o perfil e as permissões no POST. Evita consultar o Qwen
-    // antes de cada resposta local de uma conversa 1.0 já existente.
-    if (model !== "nexus-1.0" && !(await installedModels()).includes(model)) return Response.json({ error: "Modelo Noryzi não disponível." }, { status: 400 });
+    // antes de cada resposta local de uma conversa da série 1.x já existente.
+    if (!releases.some(row=>row.id===model && row.percent) && !(await installedModels()).includes(model)) return Response.json({ error: "Modelo Noryzi não disponível." }, { status: 400 });
   } catch { return Response.json({ error: "Motor Noryzi indisponível." }, { status: 503 }); }
 
   let jpeg: string | undefined;
@@ -151,7 +151,7 @@ export async function POST(request: Request) {
         buffer += decoder.decode();
         if (buffer.trim()) await consume(buffer);
         if (!finished || (review && !answer.trim())) throw new Error("A conexão com o motor foi interrompida. Confira a conversa antes de tentar novamente.");
-        if (started && review && ["nexus-0.9.8","nexus-0.9.9","nexus-1.0"].includes(model)) {
+        if (started && review && ["nexus-0.9.8","nexus-0.9.9","nexus-1.0","nexus-1.1"].includes(model)) {
           const warning = reviewWarning(answer);
           if (warning) {
             answer += warning;

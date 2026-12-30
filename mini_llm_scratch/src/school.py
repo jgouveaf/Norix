@@ -8,6 +8,7 @@ from pathlib import Path
 
 import torch
 from torch import nn
+from .language import features
 
 ROOT = Path(__file__).resolve().parents[1] / "outputs/lab093b"
 LABELS = ("plural", "singular", "who", "where", "when", "add", "subtract",
@@ -15,20 +16,6 @@ LABELS = ("plural", "singular", "who", "where", "when", "add", "subtract",
 GROUP = ("Português",)*2 + ("Interpretação",)*3 + ("Matemática",)*4 + ("Python",)*3 + ("Fora do escopo",)
 REFUSAL = "Não consegui resolver com segurança. Experimente uma das perguntas de exemplo."
 
-
-def features(text):
-    text = unicodedata.normalize("NFD", text.casefold())
-    text = "".join(c for c in text if not unicodedata.combining(c))
-    text = re.sub(r"""(['"]).*?\1""", " valor ", text)
-    # Mantenha o sinal e a presença dos números, sem usar seus valores.
-    text = re.sub(r"\d+", " numero ", text)
-    words = re.findall(r"[a-z]+|[+*/\[\]-]", text)
-    result = []
-    for word in words:
-        result.extend([word] * (10 if word in "+-*/" else 2))
-        padded = "^" + word + "$"
-        result += ["#" + padded[i:i+3] for i in range(len(padded)-2)]
-    return result
 
 
 class Intent(nn.Module):

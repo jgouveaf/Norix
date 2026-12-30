@@ -34,7 +34,7 @@ try:
         page.goto("/app" if os.getenv("NEXUS_HUD") else "/")
         field = page.get_by_label("Pergunta", exact=True)
         expect(field).to_be_enabled(timeout=40000)
-        expect(page.locator("select[aria-label=\"Recurso Noryzi\"]")).to_have_value("nexus-1.0")
+        expect(page.locator("select[aria-label=\"Recurso Noryzi\"]")).to_have_value("nexus-1.1")
         if os.getenv("NEXUS_HUD"):
             manifest = req.get("/manifest.webmanifest").json()
             assert manifest["start_url"] == "/app" and manifest["name"] == "Noryzi"
@@ -126,7 +126,10 @@ try:
         expect(page.locator("main")).to_contain_text("definição da linha 1")
         for question, expected in [("Noryzi, aplique 12,5% de desconto em 240", "210,00"),
                                    ("E se for 20%?", "192,00"),
-                                   ("Agora em Python", "calcular(240, 20)")]:
+                                   ("Agora em Python", "calcular(240, 20)"),
+                                   ("Saí às 23:40 e levei 35 minutos", "00:15 do dia seguinte"),
+                                   ("Na verdade, levei 50 minutos", "00:30 do dia seguinte"),
+                                   ("Como você chegou nisso?", "23:40 + 50 min")]:
             field.fill(question)
             with page.expect_response("**/api/chat", timeout=30000) as reply:
                 field.press("Enter")

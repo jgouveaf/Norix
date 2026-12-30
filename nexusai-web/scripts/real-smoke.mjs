@@ -157,7 +157,9 @@ try {
     assert((await (await api("/api/me")).json()).credits === 100, "Cobrou sem fontes");
     assert((await search({review:true, web:false})).status === 400, "Revisão em versão antiga");
     assert((await search({review:true, model:"nexus-0.9"})).status === 400, "Revisão com web");
-    assert(models.includes("nexus-0.9") && models.includes("nexus-0.9.1") && models.includes("nexus-0.9.2") && models.includes("nexus-0.9.3") && models.includes("nexus-0.9.4") && models.includes("nexus-0.9.5") && models.includes("nexus-0.9.6") && models.includes("nexus-0.9.7") && models.includes("nexus-0.9.8") && models.includes("nexus-0.9.9") && models.includes("nexus-1.0"), "Catálogo 0.9 incompleto");
+    assert(models.includes("nexus-0.9") && models.includes("nexus-0.9.1") && models.includes("nexus-0.9.2") && models.includes("nexus-0.9.3") && models.includes("nexus-0.9.4") && models.includes("nexus-0.9.5") && models.includes("nexus-0.9.6") && models.includes("nexus-0.9.7") && models.includes("nexus-0.9.8") && models.includes("nexus-0.9.9") && models.includes("nexus-1.0") && models.includes("nexus-1.1"), "Catálogo 0.9 incompleto");
+    const night = await ask("Trabalhei das 21h às 2h com uma pausa de 25 minutos", "nexus-1.1");
+    assert(night.includes("pesos próprios") && night.includes("4h35"), "Duração noturna incorreta");
     const ownAnswer = await ask("Tenho 325 reais para gastar", "nexus-0.9.9");
     assert(ownAnswer.includes("pesos próprios") && ownAnswer.includes("325,00"), "Falha no contexto nativo 0.9.9");
     const revised = await ask("No Windows PowerShell, como copiar um arquivo para uma pasta vazia e comparar o conteúdo por SHA256 sem alterar o original?", "nexus-0.9.9", undefined, false, true);
