@@ -78,7 +78,9 @@ if __name__ == "__main__":
             size += len(part) + 1
             if size > 100_000:
                 break
-        result = "\n".join(parts).strip()
+        result = "\n".join(parts)
+        if sys.argv[1]!="py":
+            result = result.strip()
         if not result:
             raise ValueError()
         print(json.dumps(dict(text=result[:100_000], partial=len(result) > 100_000 or size > 100_000)))

@@ -25,13 +25,15 @@ def dialogue_ready():
     return all((LAB / "outputs/lab094" / name).is_file() for name in ("best.pt", "vocab.json"))
 
 
-def native_reply(history, prior_text=None, recent=None, compose=False, reason=False, logic=False):
+def native_reply(history, prior_text=None, recent=None, compose=False, reason=False, logic=False, plan=False):
     from mini_llm_scratch.src.dialogue import respond
     previous = next((m.get("content","") for m in reversed(history[:-1]) if m.get("role")=="user"), "")
     if isinstance(prior_text,str) and len(prior_text)<=12000:
         previous = prior_text
     if isinstance(recent,list) and all(isinstance(t,str) and len(t)<=280 for t in recent):
-        if logic:
+        if plan:
+            from mini_llm_scratch.src.plan099 import reply
+        elif logic:
             from mini_llm_scratch.src.logic098 import reply
         elif reason:
             from mini_llm_scratch.src.reason097 import reply
@@ -97,6 +99,8 @@ class Handler(BaseHTTPRequestHandler):
                 models.append({"name":"nexus-0.9.7","label":"Nexus 0.9.7 · própria"})
             if any(m["name"]=="nexus-0.9.7" for m in models) and all((LAB/"outputs/lab098"/f).is_file() for f in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.8" for m in models):
                 models.append({"name":"nexus-0.9.8","label":"Nexus 0.9.8 · própria"})
+            if any(m["name"]=="nexus-0.9.8" for m in models) and all((LAB/"outputs/lab099"/f).is_file() for f in ("best.pt","vocab.json")) and not any(m["name"]=="nexus-0.9.9" for m in models):
+                models.append({"name":"nexus-0.9.9","label":"Nexus 0.9.9 · própria"})
             return self.reply(200, {"models": models})
         if self.path == "/api/health":
             return self.reply(200, {"status": "ready", "model": MODEL_ID, "engine": "pytorch-local"})
@@ -150,14 +154,17 @@ class Handler(BaseHTTPRequestHandler):
                 report = analyze(prompt)
             if model_id in RELEASES:
                 history = [item for item in messages[-11:] if isinstance(item, dict)]
-                diagnosis = chat_report(prompt) if image is None and RELEASES[model_id].get("python_check") else ""
+                if native_mode and RELEASES[model_id].get("plan"):
+                    from native_engine.review099 import review
+                    own = review(prompt, request.get("moduleReview") is True)
+                diagnosis = chat_report(prompt) if not own and image is None and RELEASES[model_id].get("python_check") else ""
                 if diagnosis:
                     history[-1] = {"role": "user", "content": prompt + "\n\nDiagnóstico estático local do primeiro bloco Python (sem execução)\n" + diagnosis}
                 facts = request.get("facts") if image is None and RELEASES[model_id].get("memory") else None
-                if native_mode and not diagnosis and dialogue_ready():
+                if native_mode and not own and not diagnosis and dialogue_ready():
                     try:
                         recent = request.get("recent") if RELEASES[model_id].get("contextual") else None
-                        own = native_reply(history, request.get("priorText"), recent, RELEASES[model_id].get("compose",False), RELEASES[model_id].get("reason",False), RELEASES[model_id].get("logic",False))
+                        own = native_reply(history, request.get("priorText"), recent, RELEASES[model_id].get("compose",False), RELEASES[model_id].get("reason",False), RELEASES[model_id].get("logic",False), RELEASES[model_id].get("plan",False))
                     except (OSError, RuntimeError, ValueError, ImportError, KeyError):
                         self.log_message("Modelo próprio indisponível. Usando motor geral.")
                 if facts and not own:
@@ -176,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
         if RELEASES.get(model_id, {}).get("nativeDialogue"):
-            self.send_header("X-Nexus-Source", "native" if own else "qwen")
+            self.send_header("X-Nexus-Source", "static" if own and own.startswith("### Revisão local de Python") else "native" if own else "qwen")
         self.send_header("Cache-Control", "no-store, no-transform")
         self.send_header("Connection", "close")
         self.end_headers()

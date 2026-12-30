@@ -1,3 +1,17 @@
+# NexusAI 0.9.9
+
+Abra [Nexus HUD](http://127.0.0.1:3000/app) ou [o chat clássico](http://127.0.0.1:3000/). Selecione a 0.9.9 em uma conversa nova. O HUD ganhou núcleo animado, indicação da origem das respostas e três atalhos que preenchem a mensagem para você revisar antes de enviar.
+
+1. Clique em **Resolver por etapas** e envie o exemplo. O total é 12.
+2. Diga “Na verdade, calcule a média”. O resultado passa a 6. Para desfazer a última operação use “Volta um passo”.
+3. Peça “Me manda isso em Python” para obter as funções transformar e resolver.
+
+Para revisar, use **Revisar Python** e cole o código no bloco. Também pode usar **Anexar arquivo** com um módulo .py em UTF-8 de até 12 mil caracteres e escrever “Revise o código”. Use o chat comum sem pesquisa nem Planejar e revisar. O código enviado é salvo no histórico local. Cada um dos primeiros oito blocos Python de uma mensagem é analisado separadamente. Cada relatório tem limite de 3 mil caracteres. O verificador compara chamadas diretas com definições no mesmo módulo, aponta definições repetidas, instruções inalcançáveis e outros problemas estáticos. Não executa o programa. Pode perder chamadas dinâmicas, emitir alertas incorretos e não valida um projeto de vários arquivos.
+
+A 0.9.9 usa pesos próprios e regras nos cálculos compatíveis. A revisão local usa a árvore sintática de Python. As perguntas gerais ainda podem usar Qwen local e as imagens usam SD-Turbo. Em uma instalação nova, prepare também lab099 seguindo o [guia do laboratório](mini_llm_scratch/README.md). Inicie o servidor e execute os testes da seção 0.9.8. Em nexusai-web use também npm.cmd run typecheck, npm.cmd run lint, npm.cmd test e npm.cmd run test:real. O último requer pesquisa web e o motor aberto.
+
+O laboratório passou em 61 testes e o servidor em 25. No Chromium validamos 30 envios em uma conversa do painel, incluindo dois blocos e um anexo com erro na linha 512, além dos três atalhos, menu móvel e aviso simulado de falta de reconhecimento local. Áudio físico não foi testado. No chat clássico os PNGs do teste de regressão levaram 98,45 e 15,73 segundos. Download, reuso, isolamento e exclusão passaram. Não houve mudança de desempenho visual proposta nesta versão.
+
 # NexusAI 0.9.8
 
 Entre em [Nexus HUD](http://127.0.0.1:3000/app) ou use [o chat clássico](http://127.0.0.1:3000/). O painel verde e âmbar é a primeira versão web do app. As duas interfaces usam o mesmo login, histórico, versões e motor. Ao trocar de interface, reabra a conversa pelo menu. O manifesto web aponta para /app e o servidor local precisa estar rodando.

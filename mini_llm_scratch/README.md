@@ -235,3 +235,20 @@ O classificador de relações usa pesos aleatórios iniciais e o treinador compa
 A função atende verifica condições sobre inteiros. A função analisar devolve valores, quantidade, soma e média. O verificador compara cada expressão com um cálculo de referência na entrada e em valores de fronteira. Se a primeira expressão falhar, reconstrói a condição a partir da regra e verifica novamente. Uma segunda falha bloqueia o resultado. A revisão se limita aos próprios filtros e não executa código do usuário. Para novas condições, use até seis relações combinadas somente por “e” ou somente por “ou”. Uma consulta fora desse formato pode seguir para o motor anterior ou para o Qwen local.
 
 Nos testes controlados com três filtros, quatro limites, três números e dois conectivos, a 0.9.7 produziu 0/72 programas com a interface exigida e a 0.9.8 produziu 72/72. Cada programa foi executado em três listas e com um booleano inválido. Esses casos medem combinações de operações de um domínio restrito. Foram 59 testes do laboratório incluindo a recusa de uma expressão inválida injetada em teste. O checkpoint, o vocabulário e o relatório ficam em outputs/lab098 fora do Git.
+
+
+## Nexus 0.9.9
+
+Dentro de mini_llm_scratch, execute a primeira linha apenas em uma instalação nova. Mantenha os pesos anteriores. A 0.9.9 usa o treinador de lab096 e o verificador de limites de logic098.
+
+~~~powershell
+.\.venv\Scripts\python.exe -X utf8 -m src.lab099 train
+.\.venv\Scripts\python.exe -X utf8 -m src.lab099 evaluate
+.\.venv\Scripts\python.exe -X utf8 -m pytest -qs
+~~~
+
+O novo classificador de etapas começou com pesos aleatórios em CPU. Usou 184 exemplos com variações de prefixo, nove de validação e 18 de teste. A melhor época foi a segunda, com perda de validação de 0,69394. O modelo isolado acertou 15/18. Errou “dobra os que sobraram”, “manda uma foto” e “outro tema”. O planejador aplica uma gramática de operações permitidas e tenta um sinônimo se houver divergência. A primeira frase entrou nos testes de regressão após observar os erros. Os pesos, vocabulário e resultados ficam localmente em outputs/lab099.
+
+No caminho próprio foram 0/36 programas com a interface resolver na 0.9.8 e 36/36 na 0.9.9. São três filtros, duas transformações, três agregações e duas ordens, com remoção de duplicatas, em mensagens sucessivas. Cada programa gerado foi executado em três listas fixas, inclusive a vazia. Só a suíte executa esses programas controlados. O resultado mede esse domínio específico. Não demonstra compreensão irrestrita de conversa nem de programação. A suíte passou em 61 testes.
+
+O plano admite até oito operações, lista inicial de até 60 inteiros de seis dígitos e oito mensagens anteriores do usuário, cada uma com até 280 caracteres no histórico do chat. Transformações que ultrapassam 10^18 são recusadas no cálculo local. A média usa frações no chat e divisão comum no Python. Uma mensagem fora do formato pode seguir para o motor anterior ou para o Qwen.

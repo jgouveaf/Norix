@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Paperclip, X } from "lucide-react";
 
-export function Attachment({busy, onChange, loading}: {
+export function Attachment({busy, onChange, loading, python=false}: {
+  python?: boolean;
   busy: boolean; onChange: (text: string) => void; loading: (value: boolean) => void;
 }) {
   const [doc, setDoc] = useState<{name: string; parts: string[]; partial: boolean}>();
@@ -20,8 +21,9 @@ export function Attachment({busy, onChange, loading}: {
       const response = await fetch("/api/documents?ext=" + encodeURIComponent(ext), {method: "POST", body: file});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      const parts = data.text.match(/[\s\S]{1,3600}/gu) as string[];
-      const next = {name: file.name.slice(0, 150), parts, partial: data.partial};
+      const whole = python && ext==="py" && !data.partial && data.text.length<=12000;
+      const parts = whole ? [data.text] : data.text.match(/[\s\S]{1,3600}/gu) as string[];
+      const next = {name: file.name.slice(-150), parts, partial: data.partial};
       setDoc(next); select(0, next); setStatus("");
     } catch (e) { setStatus(e instanceof Error ? e.message : "Falha de leitura."); }
     finally { loading(false); }
@@ -42,7 +44,7 @@ export function Attachment({busy, onChange, loading}: {
         <button aria-label="Remover anexo" disabled={busy} onClick={() => {setDoc(undefined); onChange("");}}><X size={18}/></button>
       </div>
       <pre className="my-2 max-h-28 overflow-auto whitespace-pre-wrap break-all text-xs">{doc.parts[page]}</pre>
-      <p className="text-xs text-indigo-200">{doc.partial && "Prévia limitada aos primeiros 100 mil caracteres. "}Só esta parte será salva com a pergunta.</p>
+      <p className="text-xs text-indigo-200">{doc.partial && "Prévia limitada aos primeiros 100 mil caracteres. "}{python && doc.name.toLowerCase().endsWith(".py") ? doc.parts.length===1 ? "Digite “Revise o código” para analisar o arquivo inteiro localmente." : "O arquivo supera 12 mil caracteres. A revisão completa exige um módulo menor." : "Só esta parte será salva com a pergunta."}</p>
     </div>}
   </div>;
 }

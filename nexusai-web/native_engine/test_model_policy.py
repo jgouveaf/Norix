@@ -31,7 +31,7 @@ class OwnWeightsPolicyTests(unittest.TestCase):
                     patch("native_engine.server.open_stream") as external:
                 with urlopen(Request(base + "/api/tags", headers=headers)) as response:
                     names = [item["name"] for item in json.load(response)["models"]]
-                self.assertEqual([n for n in names if n not in ("nexus-escola-0.9.3","nexus-0.9.4","nexus-0.9.5","nexus-0.9.6","nexus-0.9.7","nexus-0.9.8")], ["nexus-original-v1", "nexus-code-static-v1"])
+                self.assertEqual([n for n in names if n not in ("nexus-escola-0.9.3","nexus-0.9.4","nexus-0.9.5","nexus-0.9.6","nexus-0.9.7","nexus-0.9.8","nexus-0.9.9")], ["nexus-original-v1", "nexus-code-static-v1"])
                 with patch("native_engine.server.school_answer", return_value="42") as local:
                     data = {"model":"nexus-escola-0.9.3","messages":[{"role":"user","content":"40 + 2"}]}
                     with urlopen(Request(base + "/api/chat", data=json.dumps(data).encode(), headers=headers)) as result:
@@ -87,6 +87,15 @@ class OwnWeightsPolicyTests(unittest.TestCase):
                                 "messages":[{"role":"user","content":text}]}
                         with urlopen(Request(base+"/api/chat",data=json.dumps(data).encode(),headers=headers)) as response:
                             self.assertEqual(response.headers["X-Nexus-Source"],"native")
+                            self.assertIn(expected,response.read().decode())
+                if "nexus-0.9.9" in names:
+                    for task,source,expected in [
+                        ("Use [1,2,2,4], separe os pares, tire os repetidos, dobre e some","native","**12**"),
+                        ("Revise este código\n~~~python\ndef f(a,b): return a+b\nf(2)\n~~~","static","faltam argumentos b")]:
+                        data = {"model":"nexus-0.9.9","plain":True,"recent":[],
+                                "messages":[{"role":"user","content":task}]}
+                        with urlopen(Request(base+"/api/chat",data=json.dumps(data).encode(),headers=headers)) as response:
+                            self.assertEqual(response.headers["X-Nexus-Source"],source)
                             self.assertIn(expected,response.read().decode())
                 available.assert_not_called()
                 external.assert_not_called()
