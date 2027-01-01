@@ -1,6 +1,6 @@
 // Compartilhado entre o aviso antes do envio e a consulta no servidor.
 export function webIntent(input: string) {
-  const text = input.trim().replace(/^(?:noryzi[,! ]+|por favor[, ]+|pfvr[, ]+|(?:voc[eê] |vc )?(?:pode|consegue) |me )+/i, "");
+  const text = input.trim().replace(/^(?:norix[,! ]+|noryzi[,! ]+|por favor[, ]+|pfvr[, ]+|(?:voc[eê] |vc )?(?:pode|consegue) |me )+/i, "");
   const command = /^(?:\/web|pesquis(?:e|a|ar)|busque|busca|procure|procura)(?:\s+(?:na internet|na web|no google|online|pra mim|para mim|sobre|a[ií]))*[: ,]+/i;
   const subject = text.replace(command, "").replace(/[?!]+$/, "").trim();
   const news = /^(?:(?:quais s[aã]o|mostre|mostra|traga|quero ver|manda)\s+)?(?:as )?(?:(?:[uú]ltimas|principais) )?(?:not[ií]cias|manchetes)(?: de hoje| recentes| atuais)?(?: (?:sobre|do|da|dos|das|de|em))?(?:[: ,]+|$)/i;

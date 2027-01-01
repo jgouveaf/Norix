@@ -1,4 +1,224 @@
-# Noryzi 1.3
+[Norix 2.0 experimental — memória de conversa, testes e colaboração](mini_llm_scratch/ETAPA-3-1.md) · [260 diálogos sintéticos](mini_llm_scratch/RESULTADOS-231.md)
+
+# Norix 1.9
+
+[Abrir o app](http://127.0.0.1:3000/app) · [Comparação dos 200 casos](nexusai-web/AVALIACAO-1.9.md)
+
+Escolha Norix 1.9 em uma conversa nova. Experimente “Um conto sobre a lua e a chave”. O motor preserva os recursos locais da 1.8. Quando eles não atendem, regras reconhecem alguns pedidos curtos, extraem temas, nomes ou dias e encaminham ao Transformer próprio. O gerador roda em CPU, com uma amostra inicial reproduzível nos textos criativos. O sistema pode recusar pedidos fora do escopo ou resultados inconsistentes. Não usa Qwen nessa versão.
+
+### Treino local
+
+MiniGPT iniciado do zero com 805.728 parâmetros, 3 camadas, 4 cabeças e contexto de 96 tokens. Reutiliza o BPE de 2.400 unidades da 1.8. O pré-treino usou 770 trechos de Machado de Assis e reservou 40 para validação. O BPE já conhecia o livro inteiro. O ajuste usa 11.602 pares sintéticos e 846 de validação, com perda apenas na resposta e no marcador de fim. Pares de temas, pessoas e dias dos testes foram reservados.
+
+Em mini_llm_scratch/outputs/lab190 ficam natural.pt (passo 450, perda de validação 4,9285), best.pt (passo 1.350 de 1.500, 0,07483) e config.json com as medições e hashes. As perdas das duas fases medem tarefas diferentes. Os dois loops somaram cerca de 55 s em CUDA com pico de 103 MB de tensores alocados pelo PyTorch. Os artefatos ficam no disco local, fora do Git.
+
+### Comandos no PowerShell a partir da raiz
+
+Com os ambientes e artefatos da 1.8 presentes, execute os testes e inicie o app.
+
+~~~powershell
+Set-Location nexusai-web
+$python = '..\mini_llm_scratch\.venv\Scripts\python.exe'
+& $python -X utf8 -m unittest discover -s native_engine
+& $python -X utf8 scripts/offline190.py
+& $python -X utf8 scripts/report190.py
+.\start.ps1 -SomenteNorix
+~~~
+
+Para reproduzir o treino em uma cópia com outputs/lab180 e outputs/pg54829.txt, sem outputs/lab190, use o ambiente CUDA desta máquina. O piloto não grava pesos. O treino completo recusa sobrescrever o diretório existente.
+
+~~~powershell
+Set-Location mini_llm_scratch
+$gpu = 'D:\NEXUS-runtime\image-venv\Scripts\python.exe'
+& $gpu -X utf8 -m src.lab190 pilot
+& $gpu -X utf8 -m src.lab190
+~~~
+
+Passaram 62 testes do motor. A comparação HTTP registrou 83/200 conclusões na 1.8 e 106/200 na 1.9. Os 150 casos antigos ficaram iguais. Houve 13 textos criativos com combinações novas e 10 respostas curtas de compreensão já vistas no ajuste. Ainda há 94 casos incompletos. A avaliação orientou correções de geração e filtragem. A próxima medição precisa de conversas novas mantidas fora do desenvolvimento.
+
+## Histórico da Norix 1.8
+
+[Aplicativo local](http://127.0.0.1:3000/app) · [150 casos lado a lado](nexusai-web/AVALIACAO-1.8.md) · [50 conversas informais](nexusai-web/scripts/informal180.txt)
+
+Abra uma conversa nova e selecione Norix 1.8. Experimente “Mano, cadê meu celular, acho q ficou no busão”. O servidor impede o uso do Qwen nessa versão. As versões anteriores permanecem disponíveis.
+
+### Treinamento e origem dos dados
+
+O vocabulário e as fusões BPE foram aprendidos localmente com a biblioteca tokenizers, sem importar um tokenizador pronto. A fonte natural foi [Memorias Posthumas de Braz Cubas, Machado de Assis, edição de 1881](https://www.gutenberg.org/ebooks/54829). Usamos 810 blocos distintos, 350.448 caracteres, entre os marcadores Gutenberg. SHA-256 do arquivo recebido 5dca51f1ad0917e39acfa42fb9c08184aa443f674d71d632d18d2ba854958bf9. A linguagem é histórica. Não há coleta de conversas de usuários.
+
+A rede adicional de intenções tem 13 classes. A entrada usa BPE de 2.400 unidades, com alfabeto integral de bytes e limite de 48 unidades na classificação. A rede recebe texto normalizado. A reconstrução exata do BPE foi medida no texto original. O corpus literário alimenta o tokenizador. O classificador foi treinado em 8.952 exemplos sintéticos informais com 800 de validação, oito épocas em CPU. A validação teve 800 acertos em exemplos de moldes semelhantes e não mede generalização livre. A saída combina expansão de gírias, regras, recuperação de contexto e as redes geradoras anteriores. Os Transformers anteriores mantêm seus vocabulários. Não houve treino de escrita livre com o livro.
+
+Os 100 casos anteriores mantiveram 43 respostas adequadas. Nos 50 adicionais, a revisão manual obteve 14 na 1.7 e 38 na primeira rodada da 1.8. Após corrigir abreviações de tempo e impedir que pedidos de tradução fossem interpretados como desabafos, foram 40. Os dez casos restantes ficaram sem resposta. O conjunto foi visto durante o desenvolvimento. Não generalizar o ganho para conversas irrestritas.
+
+### Instalação sobre a 1.7 no Windows
+
+Com o app parado, na raiz do repositório, preserve todos os checkpoints. O script recusa sobrescrever lab180. O livro é necessário apenas para refazer o treino. O app funciona offline com os arquivos gerados. A pasta outputs fica fora do Git.
+
+~~~powershell
+Set-Location mini_llm_scratch
+.\.venv\Scripts\python.exe -m pip install tokenizers==0.22.2
+if (!(Test-Path outputs/lab180)) {
+    if (!(Test-Path outputs/pg54829.txt)) { curl.exe -fL https://www.gutenberg.org/cache/epub/54829/pg54829.txt -o outputs/pg54829.txt }
+    .\.venv\Scripts\python.exe -X utf8 -m src.lab180 8
+}
+Set-Location ../nexusai-web
+npm.cmd run build
+.\start.ps1 -SomenteNorix
+~~~
+
+### Repetir testes em nexusai-web
+
+O teste HTTP usa servidor isolado e bloqueia o gerador aberto. report180.py documenta as notas manuais desta rodada e compara com v180-first.json. Revise as notas se mudar as respostas. npm test usa banco isolado e motor simulado.
+
+~~~powershell
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 scripts/offline180.py
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 scripts/report180.py
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 -m unittest discover -s native_engine
+npm.cmd test
+npm.cmd run lint
+~~~
+
+## Histórico da Norix 1.7
+
+[Aplicativo local](http://127.0.0.1:3000/app) · [Resultados lado a lado](nexusai-web/AVALIACAO-1.7.md) · [Respostas neurais brutas](nexusai-web/scripts/raw170.json)
+
+Abra uma nova conversa. Experimente “Acho que deixei o telefone no parque” ou “Pode convidar Marina para a oficina de quinta?”. A 1.7 preserva os recursos da 1.6 e usa um MiniGPT adicional para reformulações sobre compromissos, objetos perdidos, convites e agradecimentos. Os convites são rascunhos. A rede gera o texto e uma verificação local pode rejeitá-lo. Em emoções sem data, o código pode reorganizar a entrada. Os perfis 1.6 e 1.7 bloqueiam Qwen no servidor.
+
+Treino próprio em CPU, 141.952 parâmetros, 40 tokens de contexto e 303 entradas lexicais no novo vocabulário contra 267 na rede anterior, excluídos quatro IDs reservados. O número de tokens não mede compreensão. Foram 41.792 pares sintéticos de treino e 2.379 de validação, divididos por resposta. Melhor perda de validação 0,00054 no passo 1.200. Tempo do laço de treino de 189,5 s. As 2.367 entradas reservadas usam moldes conhecidos. O gabarito anterior e as 24 perguntas adicionais foram excluídos por texto normalizado. A bateria local passou de 40 para 43 respostas adequadas em 100 após uma correção de roteamento. Criatividade e programação continuam sem cobertura nessa bateria.
+
+### Instalar sobre a 1.6
+
+Com o servidor parado, na raiz do projeto, preserve as pastas de pesos anteriores. O treino só cria outputs/lab170 se ausente. O checkpoint e o vocabulário ficam fora do Git.
+
+~~~powershell
+Set-Location mini_llm_scratch
+if (!(Test-Path outputs/lab170)) { .\.venv\Scripts\python.exe -X utf8 -m src.lab170 1200 }
+Set-Location ../nexusai-web
+npm.cmd run build
+.\start.ps1 -SomenteNorix
+~~~
+
+### Verificação
+
+Em outro terminal na pasta nexusai-web, execute os comandos abaixo. O relatório contém a revisão manual desta rodada. Revise as notas se mudar o modelo. O teste offline bloqueia inclusive chamadas ao gerador externo. O teste web usa banco separado e motor simulado.
+
+~~~powershell
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 scripts/offline170.py
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 scripts/eval170.py
+python -X utf8 scripts/report170.py
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 -m unittest discover -s native_engine
+npm.cmd test
+npm.cmd run lint
+~~~
+
+## Histórico da Norix 1.6
+
+[Aplicativo local](http://127.0.0.1:3000/app) · [Comparação dos 100 casos](nexusai-web/AVALIACAO-1.6.md) · [Saídas reservadas](nexusai-web/scripts/heldout160.json)
+
+Em uma conversa nova selecione Norix 1.6. Experimente “Estou ansioso com a entrevista de amanhã”, “Perdi a mochila na escola” ou “Convide Ana para a reunião de sexta”. É um perfil experimental de texto com escopo restrito. O servidor bloqueia a chamada ao Qwen mesmo que o modelo esteja habilitado para versões anteriores. A 1.5 permanece disponível. Use o início normal e a versão anterior para recursos como anexos, pesquisa, imagens e escrita livre.
+
+### Instalação sobre a 1.5 no Windows
+
+Com o servidor parado, execute na raiz do projeto. O treino usa o ambiente existente, grava os pesos e o vocabulário fora do Git em mini_llm_scratch/outputs/lab160 e recusa sobrescrita. Preserve os checkpoints das versões anteriores. O parâmetro SomenteNorix desativa o modelo aberto e os agentes dependentes dele nesta execução, sem editar o .env. O comando sem o parâmetro continua respeitando a configuração anterior.
+
+~~~powershell
+Set-Location mini_llm_scratch
+if (!(Test-Path outputs/lab160)) { .\.venv\Scripts\python.exe -X utf8 -m src.lab160 1200 }
+Set-Location ../nexusai-web
+npm.cmd run build
+.\start.ps1 -SomenteNorix
+~~~
+
+### O que foi medido
+
+O MiniGPT causal adicional de 136.832 parâmetros foi inicializado do zero, com vocabulário de palavras e pontuação, contexto de 32 tokens e perda apenas na saída. A CPU levou 100,22 segundos no laço de 1.200 passos. A perda de validação chegou a 0,00042 no passo 1.200. O roteador reconhece estruturas limitadas, filtra entidades e pontuação e pode recusar a resposta. A geração token a token usa os pesos locais. As respostas de convites são rascunhos e não enviam mensagens.
+
+O corpus sintético foi dividido por situação antes de criar paráfrases. Foram 7.376 pares de treino, 904 de validação e 904 de teste. A rede acertou exatamente os 904 pares reservados de três famílias, equivalentes a 183 frases distintas ausentes do treino. Todas seguem estruturas conhecidas. Os exemplos sociais curtos só têm respostas conhecidas no treino. Em dez reformulações livres do script eval160.py, cinco saídas foram adequadas por revisão manual (1, 3, 5, 6 e 7). A rede trocou um telefone por uma caneta e confundiu preocupação com comemoração. Essa sondagem ignora o roteador e não mede a experiência do app.
+
+Nos mesmos 100 casos da bateria anterior, as duas versões rodaram sem Qwen. A 1.5 completou 35 e a 1.6 completou 40. As cinco novas respostas eram frases vistas no treino. O objetivo de escrever livremente ainda está em aberto. A prioridade seguinte é validar paráfrases em dados independentes, incluindo mudanças de sentido, antes de ampliar o roteamento.
+
+Para repetir na pasta nexusai-web, use os comandos abaixo. O relatório registra a revisão manual desta execução. Reavalie os textos antes de reaproveitar as notas se mudar os pesos ou o corpus.
+
+~~~powershell
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 scripts/eval160.py
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 scripts/offline160.py
+python -X utf8 scripts/report160.py
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 -m unittest discover -s native_engine
+npm.cmd test
+npm.cmd run lint
+~~~
+
+Passaram 48 testes Python, build, lint e integração web com motor simulado. Conferidos separadamente o acesso HTTP ao app e a geração no motor real reiniciado sem Qwen. Sem teste manual autenticado no navegador.
+
+## Histórico da Norix 1.5
+
+Abra [o app](http://127.0.0.1:3000/app) e crie uma conversa na 1.5. A 1.4 continua no seletor. Experimente “Inverta a palavra exemplo” ou “Qual o maior entre 42 e 67?”. O chat simples usa um MiniGPT causal treinado do zero, 107.520 parâmetros, duas camadas, contexto de 36 caracteres. Um verificador independente compara cada saída com o resultado exato. A interface identifica quando a previsão passou ou quando a lógica precisou corrigir. As demais tarefas continuam na rota anterior. A escrita livre ainda depende do Qwen.
+
+### Evidência e limites
+
+[Comparação de 100 casos](nexusai-web/AVALIACAO-1.5.md) · [Saídas brutas dos pesos](nexusai-web/scripts/raw150.json). Com o Qwen bloqueado, 20 casos completos na 1.4 e 35 na 1.5. Dos quinze novos, nove respostas passaram na verificação e seis exigiram correção. A opção Original da 1.4, fora do chat híbrido, acertou 0/15 no formato de resposta exata. Ela é um completador BPE treinado com outro objetivo. O teste direto usa decodificação gulosa, pergunta seguida de sinal de igual e até dez tokens BPE ou nove caracteres novos. Os demais 85 registros são diagnósticos fora de domínio, com o contexto neural curto truncado. Não comparar perdas entre tokenizadores.
+
+O treino usou 6.000 pares sintéticos em três moldes fixos, 300 de validação e 300 de teste com entradas distintas. Não contém conversas nem material do Qwen. O vocabulário vem do treino. As divisões excluem os enunciados da bateria. Melhor perda de validação 0,11211 no passo 600 de 1.000 em 133,25 s de treino CPU. Teste bruto em processo novo com 100/100 inversões, 54/100 máximos e 56/100 mínimos. Os exemplos têm sete letras ASCII minúsculas ou dois números inteiros positivos de dois dígitos. A habilidade de comparar ainda é fraca. Não há evidência de fluência ou de transferência para estruturas diferentes.
+
+### Reprodução com os ambientes da 1.4 no Windows
+
+Na raiz do projeto, com o app parado, use os comandos abaixo. Mantenha cases150.txt congelado. O treino cria uma nova pasta e recusa sobrescrita. Os pesos ficam em mini_llm_scratch/outputs/lab150 fora do Git.
+
+~~~powershell
+Set-Location mini_llm_scratch
+if (!(Test-Path outputs/lab150)) { .\.venv\Scripts\python.exe -m src.lab150 1000 }
+Set-Location ../nexusai-web
+npm.cmd run build
+.\start.ps1
+~~~
+
+Em outro PowerShell na pasta nexusai-web, execute a avaliação direta com o Python do motor que possui torch e tokenizers. A rodada offline usa um servidor temporário, bloqueia a chamada ao Qwen e para cada conversa na primeira recusa. score150.py registra somente as notas manuais da primeira rodada. Novas rodadas precisam de nova correção.
+
+~~~powershell
+& 'D:\NEXUS-runtime\image-venv\Scripts\python.exe' -X utf8 scripts/audit150.py
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 scripts/offline150.py
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 -m unittest discover -s native_engine
+npm.cmd test
+npm.cmd run lint
+$env:EVAL_RUN = Get-Date -Format yyyyMMddHHmmss
+node --env-file=.env scripts/run150.mjs nexus-1.4
+node --env-file=.env scripts/run150.mjs nexus-1.5
+~~~
+
+## Histórico da Norix 1.4
+
+Acesse [o app](http://127.0.0.1:3000/app) e abra um novo chat. O seletor mantém a 1.3 e os IDs internos nexus para preservar conversas. A 1.4 usa um classificador próprio para sinais sociais, com verificações de contexto e frases curtas. Preferências, animais, cidade e metas usam extração local no diálogo recente. Não há nova gravação automática em memória permanente. Há regras para pedidos incompletos e cálculos com inteiros. O Qwen local continua responsável pela escrita livre e criatividade. As versões antigas mantêm suas instruções originais.
+
+[100 casos lado a lado](nexusai-web/AVALIACAO-1.4.md) · [Critérios](nexusai-web/scripts/norix100.txt). 76 para 83 aprovações, 1 para 34 casos inteiros sem Qwen e 8 para 61 turnos próprios de 129. Criatividade ficou em 8/20 com Qwen em ambos. São casos sintéticos conhecidos durante a implementação. O resultado inclui regras e respostas sociais pré-escritas. Não demonstra fluência dos pesos próprios. Próxima avaliação sugerida com pedidos inéditos e versões ocultas.
+
+### Execução no Windows
+
+Partindo da 1.3 instalada, use o ambiente de treino na pasta mini_llm_scratch. Execute o treino apenas se outputs/lab140 ainda não existir. O script preserva checkpoints existentes. Foram 244 amostras expandidas, cinco de validação, oito acertos em dez testes internos. O motor lê inference.json exportado do melhor checkpoint por perda de validação.
+
+~~~powershell
+Set-Location mini_llm_scratch
+if (!(Test-Path outputs/lab140)) { .\.venv\Scripts\python.exe -m src.lab140 }
+Set-Location ../nexusai-web
+npm.cmd run build
+.\start.ps1
+~~~
+
+Em outro terminal na pasta nexusai-web, com o app iniciado, use os comandos abaixo. Os JSONL da primeira execução são preservados. Para uma nova rodada, use outro prefixo conforme o exemplo. O script retoma arquivos parciais. Reavalie as respostas manualmente, pois score140.py documenta apenas as notas originais.
+
+~~~powershell
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 -m unittest discover -s native_engine
+..\mini_llm_scratch\.venv\Scripts\python.exe -X utf8 scripts/verify_native140.py
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd test
+$env:EVAL_RUN = Get-Date -Format yyyyMMddHHmmss
+node --env-file=.env scripts/norix100.mjs nexus-1.3
+node --env-file=.env scripts/norix100.mjs nexus-1.4
+~~~
+
+O teste de isolamento bloqueia o Qwen e compara as respostas próprias com os registros, normalizando apenas a grafia de Mediana. Em diálogos mistos ele fornece o contexto registrado. O teste web usa banco separado e motor simulado.
+
+## Histórico da Noryzi 1.3
 
 ## Avaliações de trabalho
 

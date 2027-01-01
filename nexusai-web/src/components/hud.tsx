@@ -64,8 +64,8 @@ export function Hud({busy,creating,online,count,answer,onDictate,onExample,quick
     utterance.onerror=()=>{speak(false);setNotice("Não foi possível ler a resposta.");};
     speak(true);synth.speak(utterance);
   }
-  const source=answer.replace(/^_(?:Nexus|Nivulora) · /,"_Noryzi · ");
-  const origin=source.startsWith("_Qwen")?"Qwen local":source.includes("_Noryzi · análise estática")?"Análise local":source.startsWith("_Noryzi")?"Pesos próprios":answer.startsWith("SD-Turbo")?"SD-Turbo":"";
+  const source=answer.replace(/^_(?:Nexus|Nivulora|Noryzi) · /,"_Norix · ");
+  const origin=source.startsWith("_Qwen")?"Qwen local":source.includes("_Norix · análise estática")?"Análise local":source.startsWith("_Norix · português")?"Português neural":source.startsWith("_Norix · neural")?"Neural verificada":source.startsWith("_Norix · correção")?"Lógica local":source.startsWith("_Norix")?"Motor próprio":answer.startsWith("SD-Turbo")?"SD-Turbo":"";
   const state=!online?"Sem conexão":creating?"Renderizando":busy?"Processando":speaking?"Falando":listening?"Escutando":"Pronto";
   return <section className="nxpanel" data-active={busy||speaking} data-small={count>0}>
     <div className="nxside"><span>HORA LOCAL</span><strong>{clock||"––:––:––"}</strong>
@@ -94,7 +94,7 @@ export function Hud({busy,creating,online,count,answer,onDictate,onExample,quick
           {[0,90,180,270].map(a=><path key={a} transform={"rotate("+a+")"} d="M0 -157V-133 M-5 -147H5" strokeWidth="2"/>)}
         </g>
       </svg>
-      <div role="status" className="nxstate">{state}</div>
+      <div role="status" className="nxstate">{!count && <strong>NORIX · </strong>}{state}</div>
     </div>
     <div className="nxside"><span>SESSÃO</span><strong>{count} mensagens</strong><span>{online?"Motor conectado":"Motor indisponível"}</span></div>
     {count>0 && origin && !busy && <span className="nxorigin">{origin}</span>}

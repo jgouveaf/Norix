@@ -7,7 +7,7 @@ name = "nexus-mini-llm-scratch"
 version = "0.1.0"
 description = "Transformer causal pequeno da NEXUS, treinado do zero"
 requires-python = ">=3.11"
-dependencies = ["torch>=2.3,<3"]
+dependencies = ["torch>=2.3,<3", "tokenizers==0.22.2"]
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]

@@ -1,4 +1,5 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿param([switch]$SomenteNorix)
+$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $project = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location -LiteralPath $project
@@ -13,7 +14,7 @@ if (-not $tokenLine) {
 $env:NEXUS_ENGINE_TOKEN = $tokenLine.Split('=', 2)[1].Trim('"')
 $env:NEXUS_OPEN_MODEL_URL = 'http://127.0.0.1:8003'
 $openLine = Get-Content -LiteralPath '.env' | Where-Object { $_ -like 'NEXUS_ENABLE_OPEN_MODEL=*' } | Select-Object -Last 1
-$env:NEXUS_ENABLE_OPEN_MODEL = if ($openLine) { $openLine.Split('=', 2)[1].Trim('"') } else { '0' }
+$env:NEXUS_ENABLE_OPEN_MODEL = if ($openLine -and -not $SomenteNorix) { $openLine.Split('=', 2)[1].Trim('"') } else { '0' }
 if ($env:NEXUS_ENGINE_TOKEN.Length -lt 32) {
     throw 'NEXUS_ENGINE_TOKEN precisa ter pelo menos 32 caracteres.'
 }
@@ -90,7 +91,7 @@ try {
         } catch { }
         Start-Sleep -Milliseconds 250
     }
-    if (-not $ready) { throw 'O motor Noryzi não iniciou. Confira Python, checkpoint e porta 8002.' }
+    if (-not $ready) { throw 'O motor Norix não iniciou. Confira Python, checkpoint e porta 8002.' }
     if ($openProcess) {
         $modelReady = $false
         for ($i = 0; $i -lt 120; $i++) {
@@ -134,11 +135,11 @@ try {
                 } catch { }
                 Start-Sleep -Milliseconds 500
             }
-            if (-not $agentReady) { throw 'Runtime de agentes Noryzi não iniciou. Confira aethercore/.venv e a porta 8010.' }
-            Write-Host 'Equipe Noryzi pronta em 127.0.0.1:8010.'
+            if (-not $agentReady) { throw 'Runtime de agentes Norix não iniciou. Confira aethercore/.venv e a porta 8010.' }
+            Write-Host 'Equipe Norix pronta em 127.0.0.1:8010.'
         }
     }
-    Write-Host 'Motor Noryzi pronto. Abrindo app em http://127.0.0.1:3000'
+    Write-Host 'Motor Norix pronto. Abrindo app em http://127.0.0.1:3000'
     if ($autoBackup) {
         $backupJob = Start-Job -ArgumentList $python,$backupScript -ScriptBlock {
             param($exe,$scriptPath)

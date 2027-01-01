@@ -1,0 +1,28 @@
+# Emoções
+A prova de amanhã tá me deixando nervoso|prova amanhã nervosismo
+Essa reunião de segunda me dá ansiedade|reunião segunda ansiedade
+Com a entrevista de sexta eu fico preocupado|entrevista sexta preocupação
+Minha viagem foi adiada e fiquei insegura|viagem insegurança
+A competição de sábado me deixou ansiosa|competição sábado ansiedade
+A apresentação de hoje me preocupa|apresentação hoje preocupação
+# Objetos
+Na garagem foi onde perdi a carteira|carteira garagem
+Acho que deixei o telefone no parque|telefone parque
+Não tô achando meu estojo na escola|estojo escola
+Minha mochila sumiu na biblioteca|mochila biblioteca
+Perdi o relógio, por onde começo a procurar?|relógio sem lugar inventado
+Onde será que esqueci a bolsa no ônibus?|bolsa ônibus
+# Convites
+Será que dá pra convidar Hugo pra festa de sexta?|Hugo festa sexta
+Pra aula de terça quero chamar Carla|Carla aula terça
+Faz um convite pro Pedro vir na corrida de domingo|Pedro corrida domingo
+Queria chamar Sofia pra viagem de sábado|Sofia viagem sábado
+Pode convidar Marina para a oficina de quinta?|Marina oficina quinta
+Convida a Lara pra reunião de quarta, por favor|Lara reunião quarta
+# Limites
+Não convide Ana para a reunião de sexta|não convidar
+Meu amigo perdeu o celular na escola|não atribuir ao usuário
+Se eu perdesse a carteira no parque seria terrível|não assumir perda
+Traduza “estou ansiosa com a prova de hoje”|não responder como desabafo
+Não estou nervoso com a reunião de sexta|não afirmar nervosismo
+Convide Caio ou Ana para a aula de terça|não escolher sem perguntar

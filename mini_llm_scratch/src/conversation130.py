@@ -47,7 +47,7 @@ def trim(recent):
 
 def identify(text, focus):
     # Nomes são extraídos do original, sem correção ortográfica.
-    raw = re.sub(r"^(?:(?:na real|na verdade|agora|mudei de ideia|corrigindo|noryzi)[, ]+)+",
+    raw = re.sub(r"^(?:(?:na real|na verdade|agora|mudei de ideia|corrigindo|noryzi|norix)[, ]+)+",
                  "",text.strip().rstrip(".! "),flags=re.I)
     if re.search(r"\b(?:nao|não|nem|talvez|mas|ou|se fosse|e depois)\b",raw,re.I):
         return None

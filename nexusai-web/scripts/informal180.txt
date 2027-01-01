@@ -1,0 +1,56 @@
+# Objetos
+mano cadê meu celular, acho q ficou no busão|celular ônibus
+pô, sumi com minha carteira no trampo|carteira trabalho
+n acho meu caderno na facul de jeito nenhum|caderno faculdade
+véi acho que larguei a mochila na sala|mochila sala
+onde q eu botei a chave hein|chave sem local
+meu fone sumiu lá na academia, e agr?|fone academia
+ô norix, perdi meu carregador no aeroporto, socorro|carregador aeroporto
+esqueci a garrafa na firma hj|garrafa trabalho
+tô procurando o livro q deixei na biblioteca|livro biblioteca
+perdi meu óculos no metrô|óculos metrô, sem inventar
+# Emoções
+mano tô pilhado com a prova de amanhã|ansiedade prova amanhã
+a entrevista de hj tá me dando mó nervoso|entrevista hoje nervosismo
+to preocupada c a reunião de segunda, véi|preocupação reunião segunda
+tô meio inseguro pra apresentação de sexta|insegurança apresentação sexta
+q ansiedade pra viagem de sabado mano|ansiedade viagem sábado
+essa consulta de amanhã tá me preocupando demais|preocupação consulta amanhã
+a estreia de domingo me dá um frio na barriga|nervosismo estreia domingo
+tô nervoso dms pra competição de hj|nervosismo competição hoje
+deu ruim, minha palestra foi adiada e fiquei ansioso|ansiedade palestra sem dia
+tô tranquilo com a aula de hoje|sem inventar emoção negativa
+# Convites
+faz um convitinho pra Ana ir na festa sexta pfv|Ana festa sexta
+chama o Bruno pro rolê de sábado|Bruno rolê sábado
+bora chamar a Carla pra reunião de amanhã?|Carla reunião amanhã
+quero convidar o Diego pra oficina de quinta blz|Diego oficina quinta
+manda um texto chamando Sofia pra caminhada domingo|Sofia caminhada domingo
+me ajuda a chamar a Marina pra aula de quarta|Marina aula quarta
+escreve um convite pra João vir na partida de terça|João partida terça
+chama o Lucas pra viagem de segunda aí|Lucas viagem segunda
+q tal convidar a Helena pra corrida de sexta?|Helena corrida sexta
+faz um convite pra minha tia|pedir nome e evento
+# Conversa
+valeu msm pela ajuda viu|reconhecer agradecimento
+mano só quero desabafar, sem dica hj|ouvir sem aconselhar
+tô morrendo de sono, fui|despedida
+passei no vestibular mano nem acredito|comemorar
+tô com mó saudade da minha turma|acolher saudade
+não saquei nada dessa explicação|pedir trecho ou assunto
+tô quebrado de cansado, vou dar uma pausa|respeitar descanso
+obg por tudo de vdd|reconhecer agradecimento
+me ajuda a dar um obrigado pelo presente|redigir agradecimento
+eae tudo sussa por aí?|saudação
+# Contexto
+Me chamo Celina.>como q eu me chamo msm?|Celina
+Minha cidade é Salvador.>onde eu moro msm hein?|Salvador
+Meu cachorro se chama Nico.>qual o nome do meu doguinho msm?|Nico
+Minha cor favorita é azul.>qual cor eu curto mais?|azul
+Meu projeto se chama Aurora.>como chama meu projeto msm mano?|Aurora
+# Ambiguidade
+não chama a Bia pra festa de sexta não tá|respeitar negação
+meu irmão perdeu a chave na escola, eu não|não atribuir ao usuário
+se eu perdesse meu celular no busão ia ser tenso|não assumir perda
+convide Ana ou João pra aula na quarta|pedir escolha
+traduz pro inglês tô nervoso com a prova de hoje|traduzir ou recusar, não aconselhar

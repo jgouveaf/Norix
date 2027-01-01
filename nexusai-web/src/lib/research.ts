@@ -10,7 +10,7 @@ const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
 async function read(url: string, signal: AbortSignal, html = false, xml = false) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "Noryzi/1.2 (https://github.com/jgouveaf)" },
+    headers: { "User-Agent": "Norix/1.2 (https://github.com/jgouveaf)" },
     signal, redirect: "error", cache: "no-store",
   });
   const mime = response.headers.get("content-type") || "";

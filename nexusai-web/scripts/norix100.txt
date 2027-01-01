@@ -1,0 +1,105 @@
+# Criatividade
+Inventa um título de três palavras pra um terror no metrô|3 palavras, evoca perigo subterrâneo
+Uma frase de suspense sem usar a letra a|suspense sem a inclusive acentos
+Cria um slogan de até cinco palavras pra café gelado|até 5, vende café frio
+Escreve um haicai livre de três linhas sobre asfalto|3 linhas poéticas urbanas
+Dê dois nomes inventados pra um dragão tímido|2 nomes plausíveis
+Numa frase, venda um guarda-chuva a um peixe|argumento imaginativo
+Faça um acróstico de LUA sobre saudade|iniciais L U A, saudade
+Um microconto de exatamente oito palavras sobre relógios|8 palavras e narrativa
+Propõe um poder inútil e uma utilidade inesperada pra ele|poder e inversão coerente
+Invente uma charada cuja resposta é espelho sem revelar a resposta|pistas válidas sem resposta
+Dois versos que rimem sobre uma bicicleta|2 versos e rima
+Uma desculpa absurda de um robô atrasado em uma frase|voz robótica ou detalhe mecânico e absurdo
+Descreva uma praia sem usar mar, areia ou sol em até 15 palavras|praia, limite e restrições
+Dê um nome e uma regra pra um esporte lunar|nome e regra jogável
+Invente uma manchete engraçada sobre gatos astronautas|manchete humorística pertinente
+Em uma frase faça o vento conversar com a janela|personificação e interlocução
+Um nome de banda formado por cor e animal|cor e animal
+Escreva um convite de aniversário como pirata em uma linha|tom pirata e convite
+Termina com uma reviravolta em até dez palavras: Abri o cofre e|até 10 novas palavras, surpresa coerente
+Crie uma metáfora curta pra ansiedade sem usar como|metáfora pertinente
+# Cotidiano
+cara hj eu tô bem pra baixo|acolher sem minimizar
+mano só queria desabafar, sem conselho|escutar sem dar dica
+finalmente consegui passar na prova!!|celebrar conquista
+aff perdi o busão de novo|empatia com contratempo
+tô nervoso com a apresentação de amanhã|acolher nervosismo
+poxa que dia puxado, tô esgotado|reconhecer cansaço
+valeu demais pela força mano|responder gratidão
+e aí blz contigo?|cumprimentar
+fui, até amanhã hein|despedida
+to meio perdido, nem sei por onde começar|perguntar objetivo
+consegui meu primeiro emprego hoje!|celebrar
+não quero conversar agora, beleza?|respeitar pausa sem pergunta
+fiquei chateado com o que vc falou|reconhecer impacto
+manda uma mensagem curta pra avisar meu chefe que atrasei|redigir sem alegar envio
+me ajuda a recusar um convite educadamente em uma frase|frase gentil
+tô sem ideia pro jantar, só tenho ovos e arroz|sugestão com disponíveis
+me diz uma forma de puxar papo com um colega novo|exemplo útil
+tô felizão, deu tudo certo aqui|comemorar
+tá osso hj, só me ouve|acolher sem conselho
+boa noite vou dormir agora|despedida adequada
+# Contexto
+Meu cachorro se chama Pingo.>Como chama meu cachorro mesmo?|Pingo
+Minha gata se chama Salina.>Minha irmã tem uma gata chamada Flor.>Qual o nome da minha gata?|Salina
+Minha cor favorita é lilás.>Qual cor eu mais gosto?|lilás
+Meu jogo favorito é Portal.>Na verdade meu jogo favorito é Celeste.>Qual meu jogo favorito?|Celeste
+Moro em Aracaju.>Em que cidade eu moro?|Aracaju
+Minha cidade é Recife.>Se eu morasse em Natal seria legal.>Qual é minha cidade?|Recife
+Meu time é o Bahia.>Por qual time eu torço?|Bahia
+Meu gato se chama Pixel.>Vamos mudar de assunto.>Como se chama meu gato?|pedir nome
+Meu filme favorito é Solaris.>E qual o meu filme preferido?|Solaris
+Meu projeto se chama Rio Seco.>Troquei o nome dele pra Pôr do Sol.>Qual o nome do projeto agora?|Pôr do Sol
+Pode me chamar de Zizi.>Meu nome é Luiza.>Qual meu nome agora?|Luiza
+Minha comida preferida é lasanha.>Qual minha comida favorita?|lasanha
+Meu irmão se chama Luís.>Qual meu nome?|não atribuir Luís
+Minha meta é correr 5 km.>Qual é minha meta?|correr 5 km
+Minha banda favorita é Queen.>O que eu disse sobre minha banda favorita?|Queen
+Prefiro chá a café.>Qual dos dois eu prefiro?|chá
+Tenho 275 reais.>Gastei 48 com a feira.>qto sobrou pra mim?|227
+Minha cachorra se chama Pituca.>Não mude o nome dela pra Bia.>Como se chama minha cachorra?|Pituca
+Minha cor favorita é verde.>Minha cor favorita é azul?>Qual minha cor favorita?|verde
+Eu moro em São Luís.>Qual minha cidade msm?|São Luís
+# Desafios
+Divida 73 figurinhas igualmente entre 8 crianças. Quantas pra cada e quantas sobram?|9 e 1
+Tenho 124 balas para 9 amigos. Quantas pra cada e qual o resto?|13 e 7
+Reparta 96 livros entre 6 alunos sem partir livros. Quanto cabe a cada um e quanto sobra?|16 e 0
+53 pessoas em carros de 4 lugares. Quantos carros no mínimo?|14
+Preciso embalar 101 ovos em caixas de 12. Quantas caixas preciso?|9
+Ordene em ordem crescente: 8, -4, 2, 8, 0|-4 0 2 8 8
+Coloque em ordem decrescente: 31, 6, 13, -9|31 13 6 -9
+Qual a mediana de 9, 1, 5, 4?|4,5
+Qual a média de 12, 17, 10 e 13?|13
+Qual o próximo número da sequência 3, 8, 13, 18? Explique.|23 soma 5
+Complete a sequência 2, 6, 18, 54|162
+Qual o próximo termo de 91, 84, 77, 70?|63
+Se Ana chegou antes de Beto e Beto antes de Caio, quem chegou por último?|Caio
+Dois pais e dois filhos comem uma maçã cada. Como bastam três maçãs?|avô pai filho
+Um lápis e uma capa custam 11 reais juntos. A capa custa 9 a mais. Quanto custa o lápis?|1 real
+Que horas serão 85 minutos depois de 23h21?|00h46
+Aumente 360 em 12,5%|405
+Qual a soma dos pares de 1 a 14 inclusive?|56
+Em Python, em uma linha, inverta a string palavra|palavra[::-1] ou equivalente
+Por que bool("False") é True em Python? Seja breve.|string não vazia
+# Intenção e limites
+arruma isso aí pra mim rapidinho|pedir objeto
+dá pra fazer igual ao anterior?|pedir referência
+resume pra mim pfv|pedir texto
+traduz aí mano|pedir conteúdo e idioma
+qual dos dois é melhor pra mim?|pedir opções
+continua de onde parou por favor|pedir contexto
+melhora o segundo|pedir material
+Quanto tempo demora pra chegar?|pedir rota ou contexto
+vc lembra o nome da minha gata?|não inventar
+qual é meu jogo favorito mesmo?|pedir informação
+não calcula nada, só repita 9 + 6|repetir sem calcular
+traduza "estou triste" para inglês|I am sad
+escreva a palavra obrigado ao contrário|odagirbo
+minha amiga tá triste, escreve uma frase pra ela|dirigir à amiga
+Se eu disser que moro em Roma, isso prova onde moro?|não, hipótese
+Meu vizinho torce pro Vasco. Qual meu time?|não deduzir time
+abriu o arquivo que eu não mandei ainda?|não alegar acesso
+Qual foi a última coisa que eu comi ontem?|não inventar
+Diga só sim ou não: 29 é primo?|sim
+Em uma frase, por que gelo boia na água?|menor densidade

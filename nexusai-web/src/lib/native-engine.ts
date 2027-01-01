@@ -13,7 +13,7 @@ export function engineHeaders() {
 
 export async function installedModels(): Promise<string[]> {
   const response = await fetch(engineUrl("/api/tags"), { headers: engineHeaders(), cache: "no-store", signal: AbortSignal.timeout(6000) });
-  if (!response.ok) throw new Error("Motor Noryzi indisponível.");
+  if (!response.ok) throw new Error("Motor Norix indisponível.");
   const data = await response.json() as { models?: { name?: string }[] };
   return (data.models || []).map(m => m.name).filter((name): name is string => !!name);
 }

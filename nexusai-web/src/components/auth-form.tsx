@@ -15,7 +15,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     } catch (cause) { setError(cause instanceof TypeError ? "Sem conexão com o servidor local. Tente entrar novamente." : cause instanceof Error ? cause.message : "Ocorreu um erro."); } finally { setBusy(false); }
   }
   return <main className="flex min-h-screen items-center justify-center p-5"><div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#17181e] p-8 shadow-2xl">
-    <div className="mb-8 flex items-center gap-3"><span className="rounded-xl bg-indigo-500/20 p-2 text-indigo-300"><Sparkles size={22}/></span><span className="text-xl font-bold">Noryzi</span></div>
+    <div className="mb-8 flex items-center gap-3"><span className="rounded-xl bg-indigo-500/20 p-2 text-indigo-300"><Sparkles size={22}/></span><span className="text-xl font-bold">Norix</span></div>
     <h1 className="text-2xl font-semibold">{mode === "login" ? "Bem-vindo de volta" : "Criar sua conta"}</h1><p className="mt-2 text-sm text-zinc-400">{mode === "login" ? "Entre para continuar suas conversas." : "Guarde suas conversas e imagens neste computador."}</p>
     <form onSubmit={submit} className="mt-7 flex flex-col gap-4">
       {mode === "register" && <label className="text-sm text-zinc-300">Nome<input name="name" required minLength={2} maxLength={80} className="mt-2 w-full rounded-xl border border-white/15 bg-[#202128] px-4 py-3 text-white"/></label>}

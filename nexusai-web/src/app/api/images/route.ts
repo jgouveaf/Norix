@@ -29,7 +29,7 @@ async function describe(model: string, prompt: string, signal: AbortSignal) {
   // Descrições simples não precisam iniciar o modelo de conversa.
   const sceneText = prompt.trim().replace(/^(?:(?:cê|você|vc|tu) )?(?:(?:pode|consegue|poderia) )?(?:me )?(?:manda|mande|cria|crie|gera|gere|faz|faça|fazer|criar|gerar)\s+(?:(?:uma?|a|o) )?(?:imagem|foto|desenho|ilustração)\s+(?:(?:horizontal|vertical|em guache|em pixel art|realista|pra mim|de|do|da|um|uma)\s+)*/iu,"").replace(/[?!.]+$/,"").trim();
   const dictionary: Record<string,string> = {
-    "sonic":["nexus-0.9.7","nexus-0.9.8","nexus-0.9.9","nexus-1.0","nexus-1.1","nexus-1.2","nexus-1.3"].includes(model) ? "Sonic the Hedgehog" : "Sonic the Hedgehog, blue hedgehog with red shoes and white gloves",
+    "sonic":["nexus-0.9.7","nexus-0.9.8","nexus-0.9.9","nexus-1.0","nexus-1.1","nexus-1.2","nexus-1.3","nexus-1.4","nexus-1.5"].includes(model) ? "Sonic the Hedgehog" : "Sonic the Hedgehog, blue hedgehog with red shoes and white gloves",
     "gato":"cat","cachorro":"dog","moto":"motorcycle","barco":"boat","farol":"lighthouse",
     "vermelho":"red","vermelha":"red","azul":"blue","verde":"green","cabana":"cabin",
     "numa":"on a","ilha":"island","rochosa":"rocky","na":"in the","neve":"snow",
@@ -51,7 +51,7 @@ async function describe(model: string, prompt: string, signal: AbortSignal) {
     if (!response.ok) return sceneText || prompt;
     const rows = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
     const scene = rows.map(row => row.message?.content ?? "").join("").trim();
-    if (rows.at(-1)?.done && !rows.some(row => row.error) && scene && scene.length <= 400 && !/noryzi|nivulora|nexus|criar imagem|\/imagem/i.test(scene)) return scene;
+    if (rows.at(-1)?.done && !rows.some(row => row.error) && scene && scene.length <= 400 && !/norix|noryzi|nivulora|nexus|criar imagem|\/imagem/i.test(scene)) return scene;
   } catch { signal.throwIfAborted(); }
   return sceneText || prompt;
 }
@@ -64,11 +64,11 @@ export async function POST(request: Request) {
   const {chatId, requestId, prompt} = parsed.data;
   const chat = await prisma.chat.findFirst({where:{id:chatId,userId:user.id}});
   if (!chat) return fail("Conversa não encontrada.",404);
-  if (!releases.some(r=>r.id === chat.model && r.generate)) return fail("Use a Noryzi 0.8 para criar imagens.",400);
+  if (!releases.some(r=>r.id === chat.model && r.generate)) return fail("Use a Norix 0.8 para criar imagens.",400);
   const {format, style, steps, seed = randomInt(2147483648)} = parsed.data;
   const studio = releases.some(r=>r.id === chat.model && r.studio);
   if (!studio && (format !== "square" || style !== "natural" || steps !== 2 || parsed.data.seed !== undefined))
-    return fail("Os ajustes de imagem exigem a Noryzi 0.8.1.",400);
+    return fail("Os ajustes de imagem exigem a Norix 0.8.1.",400);
   const { width, height } = formats[format];
   const job = {width, height, steps, seed, prompt:styles[style].prefix + prompt};
   if (await prisma.message.findUnique({where:{requestId}})) return fail("Pedido já recebido.",409);
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     if (!(await installedModels()).includes(chat.model)) return fail("Modelo desativado.",503);
     if (releases.some(r => r.id === chat.model && r.autoImage))
       job.prompt = styles[style].prefix + await describe(chat.model, prompt, request.signal);
-    if (["nexus-0.9.7","nexus-0.9.8","nexus-0.9.9","nexus-1.0","nexus-1.1","nexus-1.2","nexus-1.3"].includes(chat.model) && style === "natural" && job.prompt.length <= 300) {
+    if (["nexus-0.9.7","nexus-0.9.8","nexus-0.9.9","nexus-1.0","nexus-1.1","nexus-1.2","nexus-1.3","nexus-1.4","nexus-1.5"].includes(chat.model) && style === "natural" && job.prompt.length <= 300) {
       const scene = job.prompt;
       if (/\b(island|forest|mountain|beach|city)\b/i.test(scene) && !/portrait|close.up|macro|night|dark|indoor/i.test(scene))
         job.prompt += ", wide establishing shot, natural light, fine textures";
@@ -122,6 +122,6 @@ export async function GET(request: Request) {
   if (!image) return fail("Imagem não encontrada.",404);
   return new Response(new Uint8Array(image.png), {headers:{
     "Content-Type":"image/png","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff",
-    "Content-Disposition":'inline; filename="noryzi-'+encodeURIComponent(image.messageId)+'.png"'
+    "Content-Disposition":'inline; filename="norix-'+encodeURIComponent(image.messageId)+'.png"'
   }});
 }
